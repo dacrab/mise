@@ -1,17 +1,9 @@
 import { PhotoIcon } from "@heroicons/react/24/outline";
 import { Link } from "@tanstack/react-router";
-import type { Id } from "convex/_generated/dataModel";
 import { memo } from "react";
 import { BookmarkButton } from "@/components/recipe/BookmarkButton";
-
-export type RecipeSummary = {
-  _id: Id<"recipes">;
-  slug: string;
-  title: string;
-  description?: string | null;
-  category: string;
-  coverImageUrl?: string | null;
-};
+import { EditorialPanel } from "@/components/ui/EditorialPanel";
+import type { RecipeSummary } from "@/lib/recipe";
 
 export const RecipeCard = memo(function RecipeCard({
   recipe,
@@ -63,29 +55,20 @@ export const FeaturedRecipeCard = memo(function FeaturedRecipeCard({
 }) {
   if (!recipe.coverImageUrl) {
     return (
-      <Link
-        to="/recipe/$slug"
-        params={{ slug: recipe.slug }}
-        className="group relative flex aspect-[4/3] flex-col justify-between overflow-hidden rounded-3xl bg-accent p-8 text-canvas lg:aspect-[4/5]"
-      >
-        <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-canvas/60">
-          {badge ?? "From the kitchen"}
-        </span>
-        <div>
-          <p className="font-display text-3xl font-medium leading-tight text-balance sm:text-4xl">{recipe.title}</p>
-          <p className="mt-3 text-sm text-canvas/70">{recipe.category}</p>
-        </div>
-        <span className="inline-flex items-center gap-2 text-sm font-medium text-canvas/80 group-hover:text-canvas">
-          Read the recipe <span aria-hidden="true">→</span>
-        </span>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full border border-canvas/10"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -left-16 size-72 rounded-full border border-canvas/10"
-        />
+      <Link to="/recipe/$slug" params={{ slug: recipe.slug }} className="group block">
+        <EditorialPanel
+          label={badge ?? "From the kitchen"}
+          footer={
+            <span className="inline-flex items-center gap-2 text-sm font-medium text-canvas/80 group-hover:text-canvas">
+              Read the recipe <span aria-hidden="true">→</span>
+            </span>
+          }
+        >
+          <div>
+            <p className="font-display text-3xl font-medium leading-tight text-balance sm:text-4xl">{recipe.title}</p>
+            <p className="mt-3 text-sm text-canvas/70">{recipe.category}</p>
+          </div>
+        </EditorialPanel>
       </Link>
     );
   }

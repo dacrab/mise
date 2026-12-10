@@ -1,4 +1,8 @@
 import { ClockIcon, FireIcon, UserGroupIcon } from "@heroicons/react/24/outline";
+import type { api } from "convex/_generated/api";
+import type { FunctionReturnType } from "convex/server";
+
+export type RecipeSummary = NonNullable<FunctionReturnType<typeof api.recipes.getById>>;
 
 type RecipeTiming = {
   prepTime?: number | null;

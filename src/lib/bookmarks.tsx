@@ -1,41 +1,38 @@
 import { api } from "convex/_generated/api";
 import type { Id } from "convex/_generated/dataModel";
-import { useMutation, useQuery } from "convex/react";
-import type { FunctionReturnType } from "convex/server";
+import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { createContext, useContext, useMemo } from "react";
-
-type BookmarkedRecipes = FunctionReturnType<typeof api.recipes.myBookmarks>;
+import type { RecipeSummary } from "@/lib/recipe";
 
 type BookmarksContextValue = {
-  bookmarks: BookmarkedRecipes | undefined;
+  bookmarks: RecipeSummary[] | undefined;
   bookmarkedIds: Set<Id<"recipes">>;
-  toggle: (recipeId: Id<"recipes">) => Promise<FunctionReturnType<typeof api.bookmarks.toggleBookmark>>;
+  toggle: (recipeId: Id<"recipes">) => Promise<void>;
 };
 
 const BookmarksContext = createContext<BookmarksContextValue | null>(null);
 
-const NO_PROVIDER: BookmarksContextValue = {
-  bookmarks: undefined,
-  bookmarkedIds: new Set(),
-  toggle: () => Promise.reject(new Error("Not authenticated")),
-};
-
 export function BookmarksProvider({ children }: { children: React.ReactNode }) {
-  const bookmarks = useQuery(api.recipes.myBookmarks);
-  const toggleBookmarkMutation = useMutation(api.bookmarks.toggleBookmark);
+  const { isAuthenticated } = useConvexAuth();
+  const bookmarks = useQuery(api.recipes.myBookmarks, isAuthenticated ? {} : "skip");
+  const toggleBookmark = useMutation(api.bookmarks.toggleBookmark);
 
   const value = useMemo<BookmarksContextValue>(
     () => ({
       bookmarks,
-      bookmarkedIds: new Set(bookmarks?.map((b) => b._id)),
-      toggle: (recipeId: Id<"recipes">) => toggleBookmarkMutation({ recipeId }),
+      bookmarkedIds: new Set(bookmarks?.map((bookmark) => bookmark._id)),
+      toggle: async (recipeId) => {
+        await toggleBookmark({ recipeId });
+      },
     }),
-    [bookmarks, toggleBookmarkMutation],
+    [bookmarks, toggleBookmark],
   );
 
   return <BookmarksContext.Provider value={value}>{children}</BookmarksContext.Provider>;
 }
 
 export function useBookmarks() {
-  return useContext(BookmarksContext) ?? NO_PROVIDER;
+  const context = useContext(BookmarksContext);
+  if (!context) throw new Error("useBookmarks must be used within a BookmarksProvider");
+  return context;
 }

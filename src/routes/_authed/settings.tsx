@@ -9,7 +9,10 @@ import {
 import { createFileRoute } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
 import type { Id } from "convex/_generated/dataModel";
+import { USERNAME_PATTERN, USERNAME_RULE } from "convex/lib/account";
+import { MAX_IMAGE_BYTES_LABEL } from "convex/lib/limits";
 import { useAction, useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import { useEffect, useRef, useState } from "react";
 import { LoadingState, ProgressBar } from "@/components/ui/Primitives";
 import { useToast } from "@/components/ui/Toast";
@@ -25,17 +28,24 @@ export const Route = createFileRoute("/_authed/settings")({
   component: SettingsPage,
 });
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: this page coordinates profile editing, uploads, and account lifecycle together
-function SettingsPage() {
-  const user = useQuery(api.users.currentUser);
+function profileError(name: string, username: string): string | null {
+  if (!name.trim()) return "Name cannot be empty";
+  if (username && !USERNAME_PATTERN.test(username)) return `Username must be ${USERNAME_RULE}`;
+  return null;
+}
+
+type Viewer = NonNullable<FunctionReturnType<typeof api.users.currentUser>>;
+
+function hasProfileChanges(viewer: Viewer, name: string, username: string, bio: string, image: Id<"_storage"> | null) {
+  return (
+    name !== (viewer.name ?? "") || username !== (viewer.username ?? "") || bio !== (viewer.bio ?? "") || image !== null
+  );
+}
+
+function useProfileEditor(viewer: Viewer | null | undefined) {
   const updateProfile = useMutation(api.users.updateProfile);
   const generateUploadUrl = useMutation(api.users.generateUploadUrl);
-  const deleteAccount = useAction(api.users.deleteAccount);
-  const myRecipes = useQuery(api.recipes.myRecipes);
-  const { bookmarks } = useBookmarks();
   const { toast } = useToast();
-  const signOut = useSignOut();
-  const { preference, setTheme } = useTheme();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const previewUrlRef = useRef<string | null>(null);
@@ -47,8 +57,6 @@ function SettingsPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [newProfileImage, setNewProfileImage] = useState<Id<"_storage"> | null>(null);
   const [saving, setSaving] = useState(false);
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const [deleting, setDeleting] = useState(false);
 
   const {
     handleInputChange,
@@ -66,13 +74,12 @@ function SettingsPage() {
   });
 
   useEffect(() => {
-    if (user && user._id !== initializedUserIdRef.current) {
-      initializedUserIdRef.current = user._id;
-      setName(user.name ?? "");
-      setUsername(user.username ?? "");
-      setBio(user.bio ?? "");
-    }
-  }, [user]);
+    if (!viewer || viewer._id === initializedUserIdRef.current) return;
+    initializedUserIdRef.current = viewer._id;
+    setName(viewer.name ?? "");
+    setUsername(viewer.username ?? "");
+    setBio(viewer.bio ?? "");
+  }, [viewer]);
 
   useEffect(
     () => () => {
@@ -81,25 +88,15 @@ function SettingsPage() {
     [],
   );
 
-  if (!user) return <LoadingState />;
+  const hasChanges = viewer && hasProfileChanges(viewer, name, username, bio, newProfileImage);
 
-  const hasChanges =
-    name !== (user.name ?? "") ||
-    username !== (user.username ?? "") ||
-    bio !== (user.bio ?? "") ||
-    newProfileImage !== null;
-
-  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: validation branches are clearer inline than split across helpers
-  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+  const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!hasChanges || saving) return;
+    if (!(viewer && hasChanges) || saving) return;
 
-    if (!name.trim()) {
-      toast("Name cannot be empty", "error");
-      return;
-    }
-    if (username.trim() && !/^[a-z0-9_]{3,32}$/.test(username.trim())) {
-      toast("Username must be 3–32 characters: lowercase letters, numbers, underscores", "error");
+    const error = profileError(name, username);
+    if (error) {
+      toast(error, "error");
       return;
     }
 
@@ -123,6 +120,52 @@ function SettingsPage() {
     }
   };
 
+  return {
+    fileInputRef,
+    avatar: previewUrl ?? viewer?.profileImageUrl ?? null,
+    uploading,
+    uploadProgress,
+    handleInputChange,
+    name,
+    setName,
+    username,
+    setUsername,
+    bio,
+    setBio,
+    hasChanges,
+    saving,
+    save,
+  };
+}
+
+function SettingsPage() {
+  const user = useQuery(api.users.currentUser);
+  const {
+    fileInputRef,
+    avatar,
+    uploading,
+    uploadProgress,
+    handleInputChange,
+    name,
+    setName,
+    username,
+    setUsername,
+    bio,
+    setBio,
+    hasChanges,
+    saving,
+    save: handleSubmit,
+  } = useProfileEditor(user);
+  const deleteAccount = useAction(api.users.deleteAccount);
+  const myRecipes = useQuery(api.recipes.myRecipes);
+  const { bookmarks } = useBookmarks();
+  const { toast } = useToast();
+  const signOut = useSignOut();
+  const { preference, setTheme } = useTheme();
+
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
   const handleDeleteAccount = async () => {
     setDeleting(true);
     try {
@@ -137,7 +180,7 @@ function SettingsPage() {
     window.location.replace("/");
   };
 
-  const avatar = previewUrl ?? user?.profileImageUrl;
+  if (!user) return <LoadingState />;
 
   return (
     <div className="container-page py-10 md:py-14">
@@ -182,7 +225,7 @@ function SettingsPage() {
               </div>
               <div>
                 <h2 className="text-lg font-medium">Profile photo</h2>
-                <p className="mt-1 text-sm text-muted">A square image works best. Up to 5 MB.</p>
+                <p className="mt-1 text-sm text-muted">A square image works best. Up to {MAX_IMAGE_BYTES_LABEL}.</p>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
@@ -232,7 +275,7 @@ function SettingsPage() {
                 <p className="hint">
                   {user.username
                     ? "Usernames are permanent."
-                    : "3–32 characters: lowercase letters, numbers, underscores. This becomes your public profile URL."}
+                    : `${USERNAME_RULE}. This becomes your public profile URL.`}
                 </p>
               </div>
 

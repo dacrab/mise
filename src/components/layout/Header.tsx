@@ -15,7 +15,7 @@ import { useState } from "react";
 import { Avatar } from "@/components/ui/Primitives";
 import { useSignOut } from "@/hooks/useSignOut";
 import { nextTheme, themeOption, useTheme } from "@/hooks/useTheme";
-import { FOOTER_LINKS } from "@/lib/constants";
+import { APP_NAME, FOOTER_LINKS } from "@/lib/constants";
 
 const NAV_LINKS = [
   { to: "/", label: "Recipes", exact: true },
@@ -173,7 +173,7 @@ export function Header() {
       <header className="sticky top-0 z-50 border-b border-line bg-canvas/85 backdrop-blur-md">
         <div className="container-page flex h-16 items-center justify-between gap-6">
           <Link to="/" className="font-display text-2xl font-semibold tracking-tight text-ink">
-            Mise
+            {APP_NAME}
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main">
@@ -214,7 +214,7 @@ export function Header() {
         <Dialog.Popup className="fixed inset-y-0 right-0 z-50 flex w-[min(20rem,calc(100vw-3rem))] flex-col border-l border-line bg-canvas transition-transform duration-300 data-[ending-style]:translate-x-full data-[starting-style]:translate-x-full md:hidden">
           <Dialog.Title className="sr-only">Navigation menu</Dialog.Title>
           <div className="flex h-16 items-center justify-between border-b border-line px-5">
-            <span className="font-display text-xl font-semibold">Mise</span>
+            <span className="font-display text-xl font-semibold">{APP_NAME}</span>
             <Dialog.Close className="icon-btn" aria-label="Close menu">
               <XMarkIcon className="size-5" />
             </Dialog.Close>

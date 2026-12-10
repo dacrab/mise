@@ -7,16 +7,8 @@ import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/Toast";
 import { useBookmarks } from "@/lib/bookmarks";
+import type { RecipeSummary } from "@/lib/recipe";
 import { formatShortDate } from "@/lib/utils";
-
-type DashboardRecipe = {
-  _id: Id<"recipes">;
-  slug: string;
-  title: string;
-  coverImageUrl?: string | null;
-  status?: "draft" | "published";
-  updatedAt?: number | null;
-};
 
 function RecipeRow({
   recipe,
@@ -24,7 +16,7 @@ function RecipeRow({
   pendingDeleteId,
   onDelete,
 }: {
-  recipe: DashboardRecipe;
+  recipe: RecipeSummary;
   showActions: boolean;
   pendingDeleteId: Id<"recipes"> | null;
   onDelete: (id: Id<"recipes">) => void;

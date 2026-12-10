@@ -19,7 +19,7 @@ export function nextTheme(preference: ThemePreference): ThemePreference {
   return THEME_OPTIONS[(index + 1) % THEME_OPTIONS.length]?.value ?? "light";
 }
 
-const THEME_KEY = "theme";
+export const THEME_KEY = "theme";
 const MEDIA_QUERY = "(prefers-color-scheme: dark)";
 const listeners = new Set<() => void>();
 

@@ -1,12 +1,13 @@
 import { isNotFound, Link, useRouter } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { APP_NAME } from "@/lib/constants";
 
 function ErrorLayout({ title, message, children }: { title: string; message: string; children?: ReactNode }) {
   return (
     <PageLayout>
       <div className="container-page py-24 text-center">
-        <p className="eyebrow">Mise</p>
+        <p className="eyebrow">{APP_NAME}</p>
         <h1 className="mt-4 text-4xl font-medium sm:text-5xl">{title}</h1>
         <p className="mx-auto mt-4 max-w-md text-pretty text-ink-soft">{message}</p>
         {children && <div className="mt-8 flex flex-wrap justify-center gap-3">{children}</div>}

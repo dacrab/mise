@@ -11,3 +11,5 @@ export const RECIPE_CATEGORIES = [
   "Baking",
   "Quick & Easy",
 ] as const;
+
+export type RecipeCategory = (typeof RECIPE_CATEGORIES)[number];

@@ -33,7 +33,7 @@ bun dev              # terminal 2 → http://localhost:3000
 
 ## Details worth knowing
 
-- Links follow the title, and a rename leaves the old URL working.
+- Links follow the title, so a rename changes the URL.
 - Usernames are 3–32 characters of lowercase letters, numbers and underscores. Pick carefully; they don't change.
 - Autosave waits 30 seconds after you stop typing. Hourly ceilings: 10 new recipes, 120 edits, 60 bookmark toggles, 30 uploads.
 - Cover images top out at 5 MB, and replacing one deletes the old file.

@@ -10,13 +10,13 @@
 
 import type * as bookmarks from "../bookmarks.js";
 import type * as http from "../http.js";
+import type * as lib_account from "../lib/account.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_categories from "../lib/categories.js";
 import type * as lib_limits from "../lib/limits.js";
 import type * as lib_media from "../lib/media.js";
 import type * as lib_recipes from "../lib/recipes.js";
 import type * as lib_validators from "../lib/validators.js";
-import type * as migrations from "../migrations.js";
 import type * as rateLimit from "../rateLimit.js";
 import type * as recipes from "../recipes.js";
 import type * as users from "../users.js";
@@ -30,13 +30,13 @@ import type {
 declare const fullApi: ApiFromModules<{
   bookmarks: typeof bookmarks;
   http: typeof http;
+  "lib/account": typeof lib_account;
   "lib/auth": typeof lib_auth;
   "lib/categories": typeof lib_categories;
   "lib/limits": typeof lib_limits;
   "lib/media": typeof lib_media;
   "lib/recipes": typeof lib_recipes;
   "lib/validators": typeof lib_validators;
-  migrations: typeof migrations;
   rateLimit: typeof rateLimit;
   recipes: typeof recipes;
   users: typeof users;

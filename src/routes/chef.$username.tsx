@@ -57,8 +57,7 @@ function ChefPage() {
 
   if (!chef) throw notFound();
 
-  const { data: chefRecipes } = useSuspenseQuery(convexQuery(api.recipes.getByUser, { userId: chef._id }));
-  const recipes = chefRecipes.filter((recipe) => recipe.status === "published");
+  const { data: recipes } = useSuspenseQuery(convexQuery(api.recipes.getByUser, { userId: chef._id }));
 
   return (
     <PageLayout>

@@ -2,7 +2,7 @@ import { useUser } from "@clerk/tanstack-react-start";
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { SignupForm } from "@/components/auth/AuthForms";
 import { AuthLayout } from "@/components/layout/AuthLayout";
-import { PageLoader } from "@/components/ui/Primitives";
+import { LoadingState } from "@/components/ui/Primitives";
 import { pageHead, redirectSearchSchema } from "@/lib/route";
 import { safeRedirect } from "@/lib/utils";
 
@@ -17,7 +17,7 @@ function SignupPage() {
   const { redirect } = Route.useSearch();
   const safeTarget = safeRedirect(redirect);
 
-  if (!isLoaded) return <PageLoader />;
+  if (!isLoaded) return <LoadingState fullScreen />;
   if (isSignedIn) return <Navigate to={safeTarget ?? "/dashboard"} replace />;
 
   return (

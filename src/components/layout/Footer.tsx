@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { FOOTER_LINKS } from "@/lib/constants";
+import { APP_NAME, COPYRIGHT_YEAR, FOOTER_LINKS } from "@/lib/constants";
 
 const EXPLORE_LINKS = [
   { to: "/", label: "Browse recipes" },
@@ -16,7 +16,7 @@ export function Footer() {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.6fr_1fr_1fr]">
           <div>
             <Link to="/" className="font-display text-2xl font-semibold tracking-tight">
-              Mise
+              {APP_NAME}
             </Link>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-ink-soft">
               A quiet corner of the internet for the recipes you actually make.
@@ -59,7 +59,9 @@ export function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col gap-2 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>&copy; {new Date().getFullYear()} Mise. Made for home cooks.</p>
+          <p>
+            &copy; {COPYRIGHT_YEAR} {APP_NAME}. Made for home cooks.
+          </p>
           <p>No ads. No algorithms. Just recipes.</p>
         </div>
       </div>

@@ -6,6 +6,7 @@ import type { ErrorComponentProps } from "@tanstack/react-router";
 import { createRootRouteWithContext, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
+import { THEME_KEY } from "@/hooks/useTheme";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/constants";
 import appCss from "../styles.css?url";
 
@@ -17,7 +18,7 @@ function RootComponent() {
         <script
           // biome-ignore lint/security/noDangerouslySetInnerHtml: static pre-hydration theme script, no user input
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme:dark)").matches);if(d)document.documentElement.classList.add("dark")}catch(e){}})()`,
+            __html: `(function(){try{var t=localStorage.getItem("${THEME_KEY}");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme:dark)").matches);if(d)document.documentElement.classList.add("dark")}catch(e){}})()`,
           }}
         />
       </head>

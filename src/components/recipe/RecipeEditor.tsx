@@ -12,16 +12,8 @@ import { LoadingState, ProgressBar } from "@/components/ui/Primitives";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { useFileUpload } from "@/hooks/useFileUpload";
-import {
-  CATEGORIES,
-  DIFFICULTIES,
-  MAX_COOK_MINUTES,
-  MAX_PREP_MINUTES,
-  MAX_SERVINGS,
-  MIN_COOK_MINUTES,
-  MIN_PREP_MINUTES,
-  MIN_SERVINGS,
-} from "@/lib/constants";
+import { CATEGORIES, DIFFICULTIES, MAX_MINUTES, MAX_SERVINGS, MIN_MINUTES, MIN_SERVINGS } from "@/lib/constants";
+import type { RecipeSummary } from "@/lib/recipe";
 import { cn, getErrorMessage } from "@/lib/utils";
 
 const AUTOSAVE_DELAY_MS = 30_000;
@@ -38,16 +30,16 @@ const recipeSchema = z.object({
   category: z.enum(CATEGORIES),
   difficulty: z.string(),
   prepTime: numericString(
-    MIN_PREP_MINUTES,
-    MAX_PREP_MINUTES,
+    MIN_MINUTES,
+    MAX_MINUTES,
     "Prep time cannot be negative",
-    `Prep time must be under ${MAX_PREP_MINUTES} minutes`,
+    `Prep time must be under ${MAX_MINUTES} minutes`,
   ),
   cookTime: numericString(
-    MIN_COOK_MINUTES,
-    MAX_COOK_MINUTES,
+    MIN_MINUTES,
+    MAX_MINUTES,
     "Cook time cannot be negative",
-    `Cook time must be under ${MAX_COOK_MINUTES} minutes`,
+    `Cook time must be under ${MAX_MINUTES} minutes`,
   ),
   servings: numericString(
     MIN_SERVINGS,
@@ -55,9 +47,7 @@ const recipeSchema = z.object({
     "Servings must be at least 1",
     `Servings must be at most ${MAX_SERVINGS}`,
   ),
-  videoUrl: z.string().refine((value) => !value || /^https?:\/\/.+/.test(value), {
-    message: "Video URL must be a valid URL",
-  }),
+  videoUrl: z.string(),
   ingredients: z.array(z.object({ value: z.string() })),
   steps: z.array(z.object({ value: z.string() })),
 });
@@ -66,6 +56,22 @@ type RecipeFormData = z.infer<typeof recipeSchema>;
 type RecipeStatus = "draft" | "published";
 
 const values = (items?: Array<{ value?: string }>) => (items ?? []).map((item) => item.value ?? "");
+const entries = (items?: string[]) => (items?.length ? items : [""]).map((value) => ({ value }));
+
+function editorDefaults(initialData?: RecipeSummary): RecipeFormData {
+  return {
+    title: initialData?.title ?? "",
+    description: initialData?.description ?? "",
+    category: CATEGORIES.find((category) => category === initialData?.category) ?? "General",
+    difficulty: initialData?.difficulty ?? "",
+    prepTime: initialData?.prepTime != null ? String(initialData.prepTime) : "",
+    cookTime: initialData?.cookTime != null ? String(initialData.cookTime) : "",
+    servings: initialData?.servings != null ? String(initialData.servings) : "",
+    videoUrl: initialData?.videoUrl ?? "",
+    ingredients: entries(initialData?.ingredients),
+    steps: entries(initialData?.steps),
+  };
+}
 
 function buildPayload(data: RecipeFormData, coverImage: Id<"_storage"> | null, ingredients: string[], steps: string[]) {
   return {
@@ -167,8 +173,8 @@ function EditorSidebar() {
               id="recipe-prep-time"
               label="Prep (min)"
               placeholder="15"
-              min={MIN_PREP_MINUTES}
-              max={MAX_PREP_MINUTES}
+              min={MIN_MINUTES}
+              max={MAX_MINUTES}
               error={errors.prepTime?.message}
               {...register("prepTime")}
             />
@@ -176,8 +182,8 @@ function EditorSidebar() {
               id="recipe-cook-time"
               label="Cook (min)"
               placeholder="30"
-              min={MIN_COOK_MINUTES}
-              max={MAX_COOK_MINUTES}
+              min={MIN_MINUTES}
+              max={MAX_MINUTES}
               error={errors.cookTime?.message}
               {...register("cookTime")}
             />
@@ -206,11 +212,8 @@ function EditorSidebar() {
               type="url"
               placeholder="YouTube or TikTok URL"
               className="input"
-              aria-invalid={errors.videoUrl ? true : undefined}
-              aria-describedby={errors.videoUrl ? "recipe-video-error" : undefined}
               {...register("videoUrl")}
             />
-            <FieldError id="recipe-video-error" error={errors.videoUrl} />
           </div>
         </section>
       </div>
@@ -272,13 +275,6 @@ function CoverUploader({
   );
 }
 
-function missingForPublish(status: RecipeStatus | null, ingredients: string[], steps: string[]): string | null {
-  if (status !== "published") return null;
-  if (ingredients.length === 0) return "Add at least one ingredient";
-  if (steps.length === 0) return "Add at least one step";
-  return null;
-}
-
 function EditorHeader({
   isEditing,
   loading,
@@ -319,29 +315,8 @@ function EditorHeader({
   );
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: the editor keeps form state, uploads, and autosave in one lifecycle
-export function RecipeEditor({
-  initialData,
-  isEditing = false,
-}: {
-  initialData?: {
-    id?: Id<"recipes">;
-    title: string;
-    description?: string | null;
-    coverImage?: Id<"_storage"> | null;
-    coverImageUrl?: string | null;
-    ingredients: string[];
-    steps: string[];
-    category?: string | null;
-    videoUrl?: string | null;
-    status?: RecipeStatus;
-    prepTime?: number | null;
-    cookTime?: number | null;
-    servings?: number | null;
-    difficulty?: string | null;
-  };
-  isEditing?: boolean;
-}) {
+export function RecipeEditor({ initialData }: { initialData?: RecipeSummary }) {
+  const isEditing = initialData !== undefined;
   const { toast } = useToast();
   const { isLoading: isAuthLoading } = useConvexAuth();
   const navigate = useNavigate();
@@ -356,18 +331,7 @@ export function RecipeEditor({
 
   const form = useForm<RecipeFormData>({
     resolver: zodResolver(recipeSchema),
-    defaultValues: {
-      title: initialData?.title ?? "",
-      description: initialData?.description ?? "",
-      category: CATEGORIES.find((category) => category === initialData?.category) ?? "General",
-      difficulty: initialData?.difficulty ?? "",
-      prepTime: initialData?.prepTime != null ? String(initialData.prepTime) : "",
-      cookTime: initialData?.cookTime != null ? String(initialData.cookTime) : "",
-      servings: initialData?.servings != null ? String(initialData.servings) : "",
-      videoUrl: initialData?.videoUrl ?? "",
-      ingredients: (initialData?.ingredients?.length ? initialData.ingredients : [""]).map((value) => ({ value })),
-      steps: (initialData?.steps?.length ? initialData.steps : [""]).map((value) => ({ value })),
-    },
+    defaultValues: editorDefaults(initialData),
   });
 
   const {
@@ -416,8 +380,8 @@ export function RecipeEditor({
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: watchedValues is the timer re-arm signal
   useEffect(() => {
-    if (!(isEditing && initialData?.id && isDirty)) return;
-    const recipeId = initialData.id;
+    if (!(initialData && isDirty)) return;
+    const recipeId = initialData._id;
     const status = initialData.status ?? "draft";
     const timer = setTimeout(async () => {
       const formValues = getValues();
@@ -437,18 +401,7 @@ export function RecipeEditor({
       }
     }, AUTOSAVE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [
-    isEditing,
-    initialData?.id,
-    initialData?.status,
-    isDirty,
-    watchedValues,
-    coverImage,
-    updateRecipe,
-    reset,
-    getValues,
-    toast,
-  ]);
+  }, [initialData, isDirty, watchedValues, coverImage, updateRecipe, reset, getValues, toast]);
 
   useEffect(
     () => () => {
@@ -465,17 +418,12 @@ export function RecipeEditor({
 
     const validIngredients = values(data.ingredients).filter(Boolean);
     const validSteps = values(data.steps).filter(Boolean);
-    const missing = missingForPublish(status, validIngredients, validSteps);
-    if (missing) {
-      toast(missing, "error");
-      return;
-    }
 
     setLoading(true);
     try {
       const payload = { ...buildPayload(data, coverImage, validIngredients, validSteps), status };
-      if (isEditing && initialData?.id) {
-        await updateRecipe({ id: initialData.id, ...payload });
+      if (initialData) {
+        await updateRecipe({ id: initialData._id, ...payload });
         toast("Recipe updated", "success");
       } else {
         await createRecipe(payload);

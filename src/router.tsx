@@ -3,7 +3,6 @@ import { ConvexQueryClient } from "@convex-dev/react-query";
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
-import { Authenticated, Unauthenticated } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { ToastProvider } from "@/components/ui/Toast";
 import { BookmarksProvider } from "@/lib/bookmarks";
@@ -42,10 +41,7 @@ function createAppRouter() {
       <ClerkProvider publishableKey={env("VITE_CLERK_PUBLISHABLE_KEY")}>
         <ConvexProviderWithClerk client={convexQueryClient.convexClient} useAuth={useAuth}>
           <ToastProvider>
-            <Authenticated>
-              <BookmarksProvider>{children}</BookmarksProvider>
-            </Authenticated>
-            <Unauthenticated>{children}</Unauthenticated>
+            <BookmarksProvider>{children}</BookmarksProvider>
           </ToastProvider>
         </ConvexProviderWithClerk>
       </ClerkProvider>

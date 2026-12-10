@@ -5,10 +5,12 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
 import { useState } from "react";
 import { PageLayout } from "@/components/layout/PageLayout";
+import { EditorialPanel } from "@/components/ui/EditorialPanel";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Primitives";
-import { FeaturedRecipeCard, RecipeCard, RecipeGridSkeleton, type RecipeSummary } from "@/components/ui/RecipeCard";
+import { FeaturedRecipeCard, RecipeCard, RecipeGridSkeleton } from "@/components/ui/RecipeCard";
 import { CATEGORIES, type Category, FEED_PAGE_SIZE } from "@/lib/constants";
+import type { RecipeSummary } from "@/lib/recipe";
 import { cn } from "@/lib/utils";
 
 export function HomePage({ q, category }: { q?: string; category?: Category }) {
@@ -293,25 +295,23 @@ function RecipeFilters({ q, category }: { q?: string; category?: Category }) {
 
 function HeroPanel() {
   return (
-    <div className="relative flex aspect-[4/3] flex-col justify-between overflow-hidden rounded-3xl bg-accent p-8 text-canvas lg:aspect-[4/5]">
-      <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-canvas/60">Mise en place</span>
+    <EditorialPanel
+      label="Mise en place"
+      footer={
+        <div>
+          <p className="text-sm leading-relaxed text-canvas/70">Everything in its place, then something delicious.</p>
+          <Link
+            to="/dashboard/create"
+            className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-canvas/85"
+          >
+            Start your collection <ArrowRightIcon className="size-4" />
+          </Link>
+        </div>
+      }
+    >
       <blockquote className="max-w-sm font-display text-3xl font-medium leading-tight text-balance sm:text-4xl">
         “Good food is honest, generous, and always better shared.”
       </blockquote>
-      <div>
-        <p className="text-sm leading-relaxed text-canvas/70">Everything in its place, then something delicious.</p>
-        <Link to="/dashboard/create" className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-canvas/85">
-          Start your collection <ArrowRightIcon className="size-4" />
-        </Link>
-      </div>
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-16 -top-16 size-64 rounded-full border border-canvas/10"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -left-16 size-72 rounded-full border border-canvas/10"
-      />
-    </div>
+    </EditorialPanel>
   );
 }

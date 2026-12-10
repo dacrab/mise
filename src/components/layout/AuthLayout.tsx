@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { APP_NAME, COPYRIGHT_YEAR } from "@/lib/constants";
 
 export function AuthLayout({
   children,
@@ -15,7 +16,7 @@ export function AuthLayout({
       <div className="flex flex-col px-6 py-8 sm:px-12">
         <div className="flex items-center justify-between">
           <Link to="/" className="font-display text-2xl font-semibold tracking-tight text-ink">
-            Mise
+            {APP_NAME}
           </Link>
           <Link to="/" className="link-muted hidden sm:inline">
             Back to recipes
@@ -26,7 +27,9 @@ export function AuthLayout({
           <div className="mx-auto w-full max-w-sm">{children}</div>
         </div>
 
-        <p className="text-xs text-muted">&copy; {new Date().getFullYear()} Mise. Made for home cooks.</p>
+        <p className="text-xs text-muted">
+          &copy; {COPYRIGHT_YEAR} {APP_NAME}. Made for home cooks.
+        </p>
       </div>
 
       <div className="relative hidden overflow-hidden bg-surface-2 lg:block">

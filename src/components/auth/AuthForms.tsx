@@ -66,7 +66,7 @@ const LOGIN_ERRORS: Record<string, string> = {
   default: "Could not sign in. Please check your credentials.",
 };
 
-const SIGNUP_ERRORS_MAP: Record<string, string> = {
+const SIGNUP_ERRORS: Record<string, string> = {
   form_identifier_exists: "An account with this email already exists.",
   default: "Could not create account. Please try again.",
 };
@@ -75,7 +75,7 @@ const RESET_PASSWORD_ERRORS: Record<string, string> = {
   form_identifier_not_found: "No account found with this email. Please sign up first.",
   form_param_format_invalid__email_address: "Please enter a valid email address.",
   form_code_incorrect: "That code is incorrect. Please double-check and try again.",
-  form_password_length_too_short: "Password must be at least 8 characters.",
+  form_password_length_too_short: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
   form_password_validation_failed: "Please choose a stronger password.",
   form_password_not_strong_enough: "Please choose a stronger password.",
   form_password_size_in_bytes_exceeded: "That password is too long. Please choose a shorter one.",
@@ -84,32 +84,18 @@ const RESET_PASSWORD_ERRORS: Record<string, string> = {
   default: "Could not reset password. Please try again.",
 };
 
-function getString(value: unknown): string | undefined {
-  return typeof value === "string" ? value : undefined;
+function errorCode(error: unknown): string | undefined {
+  const { errors, code } = (error ?? {}) as { errors?: { code?: string }[]; code?: string };
+  return errors?.find((entry) => entry?.code)?.code ?? code;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
-}
+function mapAuthError(messages: Record<string, string>, error: unknown): string {
+  const code = errorCode(error);
+  if (code && messages[code]) return messages[code];
 
-function getClerkErrorCode(error: unknown): string | undefined {
-  if (!isRecord(error)) return undefined;
-  if (Array.isArray(error["errors"])) {
-    for (const entry of error["errors"]) {
-      if (!isRecord(entry)) continue;
-      const code = getString(entry["code"]);
-      if (code) return code;
-    }
-  }
-  return getString(error["code"]);
-}
-
-function mapAuthError(errors: Record<string, string>, error: unknown): string {
-  const code = getClerkErrorCode(error);
-  if (code && errors[code]) return errors[code];
-  const message = error instanceof Error ? error.message : String(error);
-  const match = Object.entries(errors).find(([key]) => key !== "default" && message.includes(key));
-  return match?.[1] ?? errors["default"] ?? "An error occurred";
+  const message = error instanceof Error ? error.message : "";
+  const match = Object.entries(messages).find(([key]) => key !== "default" && message.includes(key));
+  return match?.[1] ?? messages["default"] ?? "An error occurred";
 }
 
 function AuthField({
@@ -322,7 +308,7 @@ export function SignupForm() {
       if (result?.error) throw result.error;
       toast("Welcome to Mise", "success");
     } catch (error) {
-      toast(mapAuthError(SIGNUP_ERRORS_MAP, error), "error");
+      toast(mapAuthError(SIGNUP_ERRORS, error), "error");
     }
   });
 

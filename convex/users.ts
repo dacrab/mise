@@ -1,25 +1,12 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
-import type { Id } from "./_generated/dataModel";
-import type { QueryCtx } from "./_generated/server";
 import { action, internalMutation, mutation, query } from "./_generated/server";
+import { USERNAME_PATTERN, USERNAME_RULE } from "./lib/account";
 import { findUserByClerkId, getCurrentUser, requireUser } from "./lib/auth";
 import { assertImageUpload, storageUrl } from "./lib/media";
 import { deleteRecipeCascade } from "./lib/recipes";
 import { currentUser as currentUserValidator, publicUser } from "./lib/validators";
 import { checkRateLimit } from "./rateLimit";
-
-const USERNAME_PATTERN = /^[a-z0-9_]{3,32}$/;
-
-async function withProfileImageUrl<T extends { profileImage?: Id<"_storage"> | null }>(
-  ctx: QueryCtx,
-  user: T,
-): Promise<T & { profileImageUrl: string | null }> {
-  return {
-    ...user,
-    profileImageUrl: await storageUrl(ctx, user.profileImage),
-  };
-}
 
 export const currentUser = query({
   args: {},
@@ -27,7 +14,7 @@ export const currentUser = query({
   handler: async (ctx) => {
     const user = await getCurrentUser(ctx);
     if (!user) return null;
-    return withProfileImageUrl(ctx, user);
+    return { ...user, profileImageUrl: await storageUrl(ctx, user.profileImage) };
   },
 });
 
@@ -68,9 +55,7 @@ export const updateProfile = mutation({
       if (user.username && username !== user.username) {
         throw new ConvexError("Username cannot be changed");
       }
-      if (!USERNAME_PATTERN.test(username)) {
-        throw new ConvexError("Username must be 3-32 characters: lowercase letters, numbers, underscores");
-      }
+      if (!USERNAME_PATTERN.test(username)) throw new ConvexError(`Username must be ${USERNAME_RULE}`);
       const existing = await ctx.db
         .query("users")
         .withIndex("by_username", (q) => q.eq("username", username))
@@ -138,7 +123,7 @@ export const deleteAccountData = internalMutation({
 
     const savedBookmarks = await ctx.db
       .query("bookmarks")
-      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .withIndex("by_user_recipe", (q) => q.eq("userId", user._id))
       .collect();
     for (const bookmark of savedBookmarks) await ctx.db.delete(bookmark._id);
 

@@ -55,19 +55,10 @@ export function Spinner({ className }: { className?: string }) {
   );
 }
 
-export function LoadingState({ className }: { className?: string }) {
+export function LoadingState({ fullScreen = false }: { fullScreen?: boolean }) {
   return (
-    <div className={cn("flex min-h-[50vh] items-center justify-center", className)}>
+    <div className={cn("flex items-center justify-center", fullScreen ? "min-h-svh" : "min-h-[50vh]")}>
       <Spinner className="size-6 text-accent" />
-      <span className="sr-only">Loading</span>
-    </div>
-  );
-}
-
-export function PageLoader() {
-  return (
-    <div className="flex min-h-svh items-center justify-center">
-      <Spinner className="size-7 text-accent" />
       <span className="sr-only">Loading</span>
     </div>
   );

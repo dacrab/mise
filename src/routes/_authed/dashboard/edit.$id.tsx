@@ -32,25 +32,5 @@ function EditRecipePage() {
 function EditRecipeForm({ id }: { id: Id<"recipes"> }) {
   const { data: recipe } = useSuspenseQuery(convexQuery(api.recipes.getById, { id }));
   if (!recipe) return null;
-  return (
-    <RecipeEditor
-      initialData={{
-        id: recipe._id,
-        title: recipe.title,
-        description: recipe.description,
-        coverImage: recipe.coverImage,
-        coverImageUrl: recipe.coverImageUrl,
-        ingredients: recipe.ingredients,
-        steps: recipe.steps,
-        category: recipe.category,
-        videoUrl: recipe.videoUrl,
-        status: recipe.status,
-        prepTime: recipe.prepTime,
-        cookTime: recipe.cookTime,
-        servings: recipe.servings,
-        difficulty: recipe.difficulty,
-      }}
-      isEditing
-    />
-  );
+  return <RecipeEditor initialData={recipe} />;
 }

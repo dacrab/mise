@@ -2,16 +2,14 @@ import { ConvexError } from "convex/values";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 
-const RATE_LIMIT_ACTIONS = ["recipe:create", "recipe:update", "bookmark:toggle", "upload:generate"] as const;
+export const LIMITS = {
+  "recipe:create": { max: 10, windowMs: 60 * 60 * 1000 },
+  "recipe:update": { max: 120, windowMs: 60 * 60 * 1000 },
+  "bookmark:toggle": { max: 60, windowMs: 60 * 60 * 1000 },
+  "upload:generate": { max: 30, windowMs: 60 * 60 * 1000 },
+} satisfies Record<string, { max: number; windowMs: number }>;
 
-type RateLimitAction = (typeof RATE_LIMIT_ACTIONS)[number];
-
-export const LIMITS: Record<RateLimitAction, { max: number; windowMs: number }> = {
-  "recipe:create": { max: 10, windowMs: 60 * 60 * 1000 }, // 10/hour
-  "recipe:update": { max: 120, windowMs: 60 * 60 * 1000 }, // 120/hour (autosave-friendly)
-  "bookmark:toggle": { max: 60, windowMs: 60 * 60 * 1000 }, // 60/hour
-  "upload:generate": { max: 30, windowMs: 60 * 60 * 1000 }, // 30/hour
-};
+type RateLimitAction = keyof typeof LIMITS;
 
 export async function checkRateLimit(ctx: MutationCtx, userId: Id<"users">, action: RateLimitAction) {
   const limit = LIMITS[action];
