@@ -66,7 +66,7 @@ describe("rate limits", () => {
     await checkRateLimit(ctx, USER_ID, "recipe:create");
 
     expect(query).toHaveBeenCalledWith("rateLimits");
-    expect(withIndex.mock.calls[0]?.[0]).toBe("by_user_action_creationTime");
+    expect(withIndex.mock.calls[0]?.[0]).toBe("by_user_action");
     expect(insert).toHaveBeenCalledWith("rateLimits", { userId: USER_ID, action: "recipe:create" });
   });
 

@@ -137,7 +137,7 @@ export const deleteAccountData = internalMutation({
 
     const rateLimits = await ctx.db
       .query("rateLimits")
-      .withIndex("by_user_action_creationTime", (q) => q.eq("userId", user._id))
+      .withIndex("by_user_action", (q) => q.eq("userId", user._id))
       .collect();
     for (const limit of rateLimits) await ctx.db.delete(limit._id);
 

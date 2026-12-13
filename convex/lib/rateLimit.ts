@@ -17,9 +17,7 @@ export async function checkRateLimit(ctx: MutationCtx, userId: Id<"users">, acti
 
   const recent = await ctx.db
     .query("rateLimits")
-    .withIndex("by_user_action_creationTime", (q) =>
-      q.eq("userId", userId).eq("action", action).gte("_creationTime", windowStart),
-    )
+    .withIndex("by_user_action", (q) => q.eq("userId", userId).eq("action", action).gte("_creationTime", windowStart))
     .take(limit.max);
 
   if (recent.length >= limit.max) {
@@ -28,9 +26,7 @@ export async function checkRateLimit(ctx: MutationCtx, userId: Id<"users">, acti
 
   const expired = await ctx.db
     .query("rateLimits")
-    .withIndex("by_user_action_creationTime", (q) =>
-      q.eq("userId", userId).eq("action", action).lt("_creationTime", windowStart),
-    )
+    .withIndex("by_user_action", (q) => q.eq("userId", userId).eq("action", action).lt("_creationTime", windowStart))
     .collect();
   await Promise.all(expired.map((row) => ctx.db.delete(row._id)));
 
