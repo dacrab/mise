@@ -1,22 +1,14 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
-import { recipeFields } from "./lib/validators";
+import { recipeFields, userFields } from "./lib/validators";
 
 export default defineSchema({
-  users: defineTable({
-    clerkId: v.string(),
-    name: v.optional(v.string()),
-    username: v.optional(v.string()),
-    email: v.optional(v.string()),
-    profileImage: v.optional(v.id("_storage")),
-    bio: v.optional(v.string()),
-  })
-    .index("by_clerkId", ["clerkId"])
-    .index("by_username", ["username"]),
+  users: defineTable(userFields).index("by_clerkId", ["clerkId"]).index("by_username", ["username"]),
 
   recipes: defineTable(recipeFields)
     .index("by_slug", ["slug"])
     .index("by_user", ["userId"])
+    .index("by_user_status", ["userId", "status"])
     .index("by_status_publishedAt", ["status", "publishedAt"])
     .index("by_category_status_publishedAt", ["category", "status", "publishedAt"])
     .searchIndex("search_recipes", { searchField: "searchText", filterFields: ["status", "category"] }),
@@ -31,5 +23,5 @@ export default defineSchema({
   rateLimits: defineTable({
     userId: v.id("users"),
     action: v.string(),
-  }).index("by_user_action", ["userId", "action"]),
+  }).index("by_user_action_creationTime", ["userId", "action", "_creationTime"]),
 });

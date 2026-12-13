@@ -30,6 +30,5 @@
       "convex/*": ["./convex/*"]
     }
   },
-  "include": ["src/**/*", "tests/**/*", "vite.config.ts", "vitest.config.ts"],
-  "exclude": ["node_modules", "dist", ".output", ".vinxi", ".tanstack"]
+  "include": ["src/**/*", "tests/**/*", "vite.config.ts", "vitest.config.ts"]
 }

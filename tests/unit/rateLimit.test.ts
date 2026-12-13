@@ -1,14 +1,44 @@
-import type { Id } from "convex/_generated/dataModel";
-import type { MutationCtx } from "convex/_generated/server";
-import { checkRateLimit, LIMITS } from "convex/rateLimit";
 import { ConvexError } from "convex/values";
 import { describe, expect, it, vi } from "vitest";
+import type { Id } from "../../convex/_generated/dataModel";
+import type { MutationCtx } from "../../convex/_generated/server";
+import { checkRateLimit, LIMITS } from "../../convex/lib/rateLimit";
 
 const USER_ID = "user-id" as Id<"users">;
 
+type Constraint = { op: "eq" | "gte" | "lt"; field: string; value: unknown };
+
 function makeCtx(rows: { _id: string; _creationTime: number }[]) {
-  const collect = vi.fn().mockResolvedValue(rows);
-  const withIndex = vi.fn((_index: string) => ({ collect }));
+  const withIndex = vi.fn((_index: string, build?: (q: unknown) => unknown) => {
+    const constraints: Constraint[] = [];
+    const q = {
+      eq: (field: string, value: unknown) => {
+        constraints.push({ op: "eq", field, value });
+        return q;
+      },
+      gte: (field: string, value: unknown) => {
+        constraints.push({ op: "gte", field, value });
+        return q;
+      },
+      lt: (field: string, value: unknown) => {
+        constraints.push({ op: "lt", field, value });
+        return q;
+      },
+    };
+    build?.(q);
+
+    // eq constraints target userId/action, which every test row belongs to; only _creationTime ranges filter rows.
+    const matched = rows.filter((row) =>
+      constraints.every((c) => {
+        if (c.field !== "_creationTime") return true;
+        return c.op === "gte" ? row._creationTime >= (c.value as number) : row._creationTime < (c.value as number);
+      }),
+    );
+    return {
+      take: vi.fn(async (n: number) => matched.slice(0, n)),
+      collect: vi.fn(async () => matched),
+    };
+  });
   const query = vi.fn(() => ({ withIndex }));
   const insert = vi.fn().mockResolvedValue("new-id");
   const deleteFn = vi.fn().mockResolvedValue(null);
@@ -36,8 +66,7 @@ describe("rate limits", () => {
     await checkRateLimit(ctx, USER_ID, "recipe:create");
 
     expect(query).toHaveBeenCalledWith("rateLimits");
-    expect(withIndex).toHaveBeenCalledTimes(1);
-    expect(withIndex.mock.calls[0]?.[0]).toBe("by_user_action");
+    expect(withIndex.mock.calls[0]?.[0]).toBe("by_user_action_creationTime");
     expect(insert).toHaveBeenCalledWith("rateLimits", { userId: USER_ID, action: "recipe:create" });
   });
 

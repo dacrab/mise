@@ -6,7 +6,7 @@ dist
 coverage/
 .output/
 .cache/
-.vinxi/
+.vercel/
 
 # TanStack
 .tanstack/
@@ -29,8 +29,3 @@ coverage/
 .DS_Store
 Thumbs.db
 *.log
-
-# Cloudflare
-.wrangler/
-.dev.vars
-.vercel

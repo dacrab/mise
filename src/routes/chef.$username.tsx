@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Avatar } from "@/components/ui/Primitives";
 import { RecipeCard, RecipeGridSkeleton } from "@/components/ui/RecipeCard";
 import { RouteError } from "@/components/ui/RouteError";
-import { APP_TITLE_SUFFIX } from "@/lib/constants";
+import { pageHead } from "@/lib/route";
 
 function ChefSkeleton() {
   return (
@@ -35,20 +35,13 @@ export const Route = createFileRoute("/chef/$username")({
   component: ChefPage,
   pendingComponent: ChefSkeleton,
   errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} />,
-  head: ({ loaderData }) => ({
-    meta: [
-      { title: loaderData?.name ? `${loaderData.name}'s Kitchen${APP_TITLE_SUFFIX}` : `Chef${APP_TITLE_SUFFIX}` },
-      {
-        name: "description",
-        content: loaderData?.bio ?? (loaderData?.name ? `Recipes by ${loaderData.name} on Mise.` : "Chef on Mise."),
-      },
-      { property: "og:title", content: loaderData?.name ? `${loaderData.name}'s Kitchen` : "Chef" },
-      { property: "og:description", content: loaderData?.bio ?? "Recipes shared on Mise." },
-      ...(loaderData?.profileImageUrl ? [{ property: "og:image", content: loaderData.profileImageUrl }] : []),
-      { property: "og:type", content: "profile" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
+  head: ({ params, loaderData }) =>
+    pageHead(
+      loaderData?.name ? `${loaderData.name}'s Kitchen` : "Chef",
+      loaderData?.bio ?? (loaderData?.name ? `Recipes by ${loaderData.name} on Mise.` : "Chef on Mise."),
+      `/chef/${params.username}`,
+      { image: loaderData?.profileImageUrl, type: "profile" },
+    ),
 });
 
 function ChefPage() {

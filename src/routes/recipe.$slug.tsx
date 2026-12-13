@@ -11,8 +11,9 @@ import { MetaStat } from "@/components/ui/MetaStat";
 import { Avatar, LoadingState } from "@/components/ui/Primitives";
 import { RouteError } from "@/components/ui/RouteError";
 import { useToast } from "@/components/ui/Toast";
-import { APP_TITLE_SUFFIX, MAX_SERVINGS, MIN_SERVINGS, SITE_URL } from "@/lib/constants";
+import { MAX_SERVINGS, MIN_SERVINGS } from "@/lib/constants";
 import { recipeStats } from "@/lib/recipe";
+import { pageHead } from "@/lib/route";
 import { formatDate, scaleIngredient } from "@/lib/utils";
 
 export const Route = createFileRoute("/recipe/$slug")({
@@ -21,27 +22,20 @@ export const Route = createFileRoute("/recipe/$slug")({
   component: RecipePage,
   pendingComponent: LoadingState,
   errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} />,
-  head: ({ params, loaderData }) => {
-    const url = `${SITE_URL}/recipe/${params.slug}`;
-
-    return {
-      meta: [
-        { title: loaderData?.title ? `${loaderData.title}${APP_TITLE_SUFFIX}` : `Recipe${APP_TITLE_SUFFIX}` },
-        { name: "description", content: loaderData?.description ?? "A recipe shared on Mise." },
-        { property: "og:title", content: loaderData?.title ?? "Recipe" },
-        { property: "og:description", content: loaderData?.description ?? "A recipe shared on Mise." },
-        ...(loaderData?.coverImageUrl ? [{ property: "og:image", content: loaderData.coverImageUrl }] : []),
-        { property: "og:type", content: "article" },
-        { property: "og:url", content: url },
-        { name: "twitter:card", content: "summary_large_image" },
-      ],
-      links: loaderData ? [{ rel: "canonical", href: url }] : [],
-    };
-  },
+  head: ({ params, loaderData }) =>
+    pageHead(
+      loaderData?.title ?? "Recipe",
+      loaderData?.description ?? "A recipe shared on Mise.",
+      `/recipe/${params.slug}`,
+      {
+        image: loaderData?.coverImageUrl,
+        type: "article",
+      },
+    ),
 });
 
 function ShareButton({ title }: { title: string }) {
-  const { toast } = useToast();
+  const toast = useToast();
 
   const handleShare = async () => {
     const url = window.location.href;
@@ -141,7 +135,7 @@ function RecipeAuthor({
 }) {
   const content = (
     <>
-      <Avatar src={author?.profileImageUrl} name={author?.name ?? "Chef"} size="md" />
+      <Avatar src={author?.profileImageUrl} name={author?.name ?? "Chef"} />
       <div>
         <span className="block text-sm font-medium text-ink transition-colors group-hover:text-accent">
           {author?.name ?? "Chef"}

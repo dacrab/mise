@@ -2,10 +2,10 @@ import { api } from "convex/_generated/api";
 import type { Id } from "convex/_generated/dataModel";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
 import { createContext, useContext, useMemo } from "react";
-import type { RecipeSummary } from "@/lib/recipe";
+import type { RecipeCardData } from "@/lib/recipe";
 
 type BookmarksContextValue = {
-  bookmarks: RecipeSummary[] | undefined;
+  bookmarks: RecipeCardData[] | undefined;
   bookmarkedIds: Set<Id<"recipes">>;
   toggle: (recipeId: Id<"recipes">) => Promise<void>;
 };

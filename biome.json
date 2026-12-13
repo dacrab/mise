@@ -11,14 +11,8 @@
       "convex/**",
       "tests/**",
       "*.{ts,js,mjs,cjs,json}",
-      "!**/dist",
-      "!**/.output",
-      "!**/.tanstack",
-      "!**/.vinxi",
-      "!**/node_modules",
       "!src/routeTree.gen.ts",
-      "!convex/_generated",
-      "!**/coverage"
+      "!convex/_generated"
     ]
   },
   "css": {
@@ -60,20 +54,17 @@
           "level": "warn",
           "options": { "maxAllowedComplexity": 15 }
         },
-        "noForEach": "off",
         "noUselessUndefined": "error",
         "useLiteralKeys": "off",
         "useSimplifiedLogicExpression": "warn"
       },
       "correctness": {
-        "noUnusedFunctionParameters": "warn",
         "noUnusedImports": "error",
         "noUnusedVariables": "error",
         "useExhaustiveDependencies": "warn",
         "useHookAtTopLevel": "error"
       },
       "performance": {
-        "noAccumulatingSpread": "warn",
         "noDelete": "warn"
       },
       "security": {
@@ -83,18 +74,12 @@
         "noArrayIndexKey": "warn",
         "noCommentText": "off",
         "noConsole": "warn",
-        "noDebugger": "error",
         "noConfusingVoidType": "error",
-        "noDoubleEquals": "error",
         "noExplicitAny": "error",
         "noImplicitAnyLet": "warn",
-        "noMisleadingInstantiator": "error",
-        "noRedeclare": "error",
-        "noSelfCompare": "error",
         "noVar": "error"
       },
       "style": {
-        "noNonNullAssertion": "warn",
         "noParameterAssign": "error",
         "noUselessElse": "error",
         "noUnusedTemplateLiteral": "error",

@@ -26,18 +26,16 @@ function NotFoundPage() {
   );
 }
 
-export function RouteError({ error, reset }: { error: unknown; reset?: () => void }) {
+export function RouteError({ error, reset }: { error: unknown; reset: () => void }) {
   const router = useRouter();
 
   if (isNotFound(error)) return <NotFoundPage />;
 
   return (
     <ErrorLayout title="Something went wrong" message="We encountered an error while loading this page.">
-      {reset && (
-        <button type="button" onClick={reset} className="btn-primary">
-          Try again
-        </button>
-      )}
+      <button type="button" onClick={reset} className="btn-primary">
+        Try again
+      </button>
       <button type="button" onClick={() => router.history.back()} className="btn-secondary">
         Go back
       </button>

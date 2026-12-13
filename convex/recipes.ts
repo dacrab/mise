@@ -1,35 +1,28 @@
 import { paginationOptsValidator } from "convex/server";
 import { ConvexError, type ObjectType, v } from "convex/values";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUser, requireUser } from "./lib/auth";
 import type { RecipeCategory } from "./lib/categories";
+import { DIFFICULTIES } from "./lib/categories";
+import { MAX_MINUTES, MAX_SERVINGS, MAX_TITLE_LENGTH, MIN_MINUTES, MIN_SERVINGS } from "./lib/limits";
 import { assertImageUpload, storageUrl } from "./lib/media";
-import { buildSearchText, deleteRecipeCascade } from "./lib/recipes";
+import { checkRateLimit } from "./lib/rateLimit";
+import { buildSearchText, deleteRecipeCascade, generateSlug } from "./lib/recipes";
 import {
+  recipeCard,
+  recipeCardPage,
   recipeDetail,
   recipeFields,
   recipeInputFields,
-  recipePage,
   recipeWithCover,
   slugEntry,
 } from "./lib/validators";
-import { checkRateLimit } from "./rateLimit";
 
 const MAX_RECIPES_PER_QUERY = 100;
 const MAX_BOOKMARKS_PER_QUERY = 100;
 const SITEMAP_SLUG_LIMIT = 1000;
-
-export function generateSlug(title: string): string {
-  return (
-    title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)+/g, "")
-      .slice(0, 80) || "recipe"
-  );
-}
 
 async function generateUniqueSlug(ctx: MutationCtx, title: string, recipeId?: Id<"recipes">): Promise<string> {
   const base = generateSlug(title);
@@ -45,26 +38,36 @@ async function generateUniqueSlug(ctx: MutationCtx, title: string, recipeId?: Id
   }
 }
 
-function omitSearchText<T extends { searchText?: string }>(recipe: T): Omit<T, "searchText"> {
-  const { searchText, ...rest } = recipe;
-  return rest;
-}
-
-async function withCoverUrl<T extends { coverImage?: Id<"_storage"> | null; searchText?: string }>(
+async function withCoverUrl<T extends { coverImage?: Id<"_storage">; searchText?: string }>(
   ctx: QueryCtx,
   item: T,
 ): Promise<Omit<T, "searchText"> & { coverImageUrl: string | null }> {
+  const { searchText: _searchText, ...rest } = item;
   return {
-    ...omitSearchText(item),
+    ...rest,
     coverImageUrl: await storageUrl(ctx, item.coverImage),
   };
 }
 
-async function withCoverUrls<T extends { coverImage?: Id<"_storage"> | null; searchText?: string }>(
+async function withCoverUrls<T extends { coverImage?: Id<"_storage">; searchText?: string }>(
   ctx: QueryCtx,
   items: T[],
 ): Promise<Array<Omit<T, "searchText"> & { coverImageUrl: string | null }>> {
   return Promise.all(items.map((item) => withCoverUrl(ctx, item)));
+}
+
+function toCard(recipe: Doc<"recipes">) {
+  return {
+    _id: recipe._id,
+    _creationTime: recipe._creationTime,
+    slug: recipe.slug,
+    title: recipe.title,
+    description: recipe.description,
+    category: recipe.category,
+    coverImage: recipe.coverImage,
+    status: recipe.status,
+    updatedAt: recipe.updatedAt,
+  };
 }
 
 function publishedRecipesQuery(ctx: QueryCtx, category?: RecipeCategory) {
@@ -76,10 +79,13 @@ function publishedRecipesQuery(ctx: QueryCtx, category?: RecipeCategory) {
 }
 
 async function getRecipesByUser(ctx: QueryCtx, userId: Id<"users">, includeDrafts: boolean) {
-  const base = ctx.db.query("recipes").withIndex("by_user", (q) => q.eq("userId", userId));
-  const query = includeDrafts ? base : base.filter((q) => q.eq(q.field("status"), "published"));
-  const recipes = await query.order("desc").take(MAX_RECIPES_PER_QUERY);
-  return withCoverUrls(ctx, recipes);
+  const recipes = await (includeDrafts
+    ? ctx.db.query("recipes").withIndex("by_user", (q) => q.eq("userId", userId))
+    : ctx.db.query("recipes").withIndex("by_user_status", (q) => q.eq("userId", userId).eq("status", "published"))
+  )
+    .order("desc")
+    .take(MAX_RECIPES_PER_QUERY);
+  return withCoverUrls(ctx, recipes.map(toCard));
 }
 
 export const list = query({
@@ -88,7 +94,7 @@ export const list = query({
     search: v.optional(v.string()),
     category: v.optional(recipeFields.category),
   },
-  returns: recipePage,
+  returns: recipeCardPage,
   handler: async (ctx, { paginationOpts, search, category }) => {
     const opts = { ...paginationOpts, numItems: Math.min(paginationOpts.numItems, MAX_RECIPES_PER_QUERY) };
 
@@ -103,7 +109,7 @@ export const list = query({
           .paginate(opts)
       : await publishedRecipesQuery(ctx, category).order("desc").paginate(opts);
 
-    return { ...results, page: await withCoverUrls(ctx, results.page) };
+    return { ...results, page: await withCoverUrls(ctx, results.page.map(toCard)) };
   },
 });
 
@@ -157,13 +163,13 @@ export const getBySlug = query({
 
 export const getByUser = query({
   args: { userId: v.id("users") },
-  returns: v.array(recipeWithCover),
+  returns: v.array(recipeCard),
   handler: async (ctx, { userId }) => getRecipesByUser(ctx, userId, false),
 });
 
 export const myRecipes = query({
   args: {},
-  returns: v.array(recipeWithCover),
+  returns: v.array(recipeCard),
   handler: async (ctx) => {
     const user = await getCurrentUser(ctx);
     if (!user) return [];
@@ -173,7 +179,7 @@ export const myRecipes = query({
 
 export const myBookmarks = query({
   args: {},
-  returns: v.array(recipeWithCover),
+  returns: v.array(recipeCard),
   handler: async (ctx) => {
     const user = await getCurrentUser(ctx);
     if (!user) return [];
@@ -185,7 +191,7 @@ export const myBookmarks = query({
     const recipes = (await Promise.all(bookmarks.map((b) => ctx.db.get(b.recipeId)))).filter(
       (r): r is NonNullable<typeof r> => r !== null && r.status === "published",
     );
-    return withCoverUrls(ctx, recipes);
+    return withCoverUrls(ctx, recipes.map(toCard));
   },
 });
 
@@ -227,19 +233,41 @@ function assertPublishable(args: Pick<RecipeArgs, "status" | "title" | "ingredie
   }
 }
 
+async function validateRecipeArgs(ctx: MutationCtx, args: RecipeArgs) {
+  assertPublishable(args);
+  assertVideoUrl(args.videoUrl);
+  await assertImageUpload(ctx, args.coverImage);
+
+  if (args.title.length > MAX_TITLE_LENGTH) {
+    throw new ConvexError(`Title must be under ${MAX_TITLE_LENGTH} characters`);
+  }
+  if (args.difficulty !== undefined && !(DIFFICULTIES as readonly string[]).includes(args.difficulty)) {
+    throw new ConvexError(`Difficulty must be one of: ${DIFFICULTIES.join(", ")}`);
+  }
+  const outOfRange = (value: number | undefined, min: number, max: number) =>
+    value !== undefined && (value < min || value > max);
+  if (outOfRange(args.prepTime, MIN_MINUTES, MAX_MINUTES)) {
+    throw new ConvexError(`Prep time must be between ${MIN_MINUTES} and ${MAX_MINUTES} minutes`);
+  }
+  if (outOfRange(args.cookTime, MIN_MINUTES, MAX_MINUTES)) {
+    throw new ConvexError(`Cook time must be between ${MIN_MINUTES} and ${MAX_MINUTES} minutes`);
+  }
+  if (outOfRange(args.servings, MIN_SERVINGS, MAX_SERVINGS)) {
+    throw new ConvexError(`Servings must be between ${MIN_SERVINGS} and ${MAX_SERVINGS}`);
+  }
+}
+
 export const create = mutation({
   args: recipeInputFields,
-  returns: v.object({ id: v.id("recipes"), slug: v.string() }),
+  returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
     await checkRateLimit(ctx, user._id, "recipe:create");
-    assertPublishable(args);
-    assertVideoUrl(args.videoUrl);
-    if (args.coverImage !== undefined) await assertImageUpload(ctx, args.coverImage);
+    await validateRecipeArgs(ctx, args);
 
     const slug = await generateUniqueSlug(ctx, args.title);
     const now = Date.now();
-    const id = await ctx.db.insert("recipes", {
+    await ctx.db.insert("recipes", {
       ...args,
       slug,
       userId: user._id,
@@ -247,7 +275,7 @@ export const create = mutation({
       searchText: buildSearchText(args),
       ...(args.status === "published" ? { publishedAt: now } : {}),
     });
-    return { id, slug };
+    return null;
   },
 });
 
@@ -259,9 +287,7 @@ export const update = mutation({
     await checkRateLimit(ctx, user._id, "recipe:update");
     const recipe = await ctx.db.get(id);
     if (!recipe || recipe.userId !== user._id) throw new ConvexError("Recipe not found");
-    assertPublishable(args);
-    assertVideoUrl(args.videoUrl);
-    if (args.coverImage !== undefined) await assertImageUpload(ctx, args.coverImage);
+    await validateRecipeArgs(ctx, args);
 
     const slug = args.title === recipe.title ? recipe.slug : await generateUniqueSlug(ctx, args.title, id);
     const now = Date.now();

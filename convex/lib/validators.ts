@@ -5,8 +5,7 @@ import { RECIPE_CATEGORIES } from "./categories";
 const category = v.union(...RECIPE_CATEGORIES.map((name) => v.literal(name)));
 const status = v.union(v.literal("draft"), v.literal("published"));
 
-export const recipeFields = {
-  slug: v.string(),
+export const recipeInputFields = {
   title: v.string(),
   description: v.optional(v.string()),
   category,
@@ -15,29 +14,19 @@ export const recipeFields = {
   coverImage: v.optional(v.id("_storage")),
   videoUrl: v.optional(v.string()),
   status,
-  userId: v.id("users"),
   servings: v.optional(v.number()),
   prepTime: v.optional(v.number()),
   cookTime: v.optional(v.number()),
   difficulty: v.optional(v.string()),
+};
+
+export const recipeFields = {
+  slug: v.string(),
+  userId: v.id("users"),
   updatedAt: v.optional(v.number()),
   publishedAt: v.optional(v.number()),
   searchText: v.string(),
-};
-
-export const recipeInputFields = {
-  title: recipeFields.title,
-  description: recipeFields.description,
-  category: recipeFields.category,
-  ingredients: recipeFields.ingredients,
-  steps: recipeFields.steps,
-  coverImage: recipeFields.coverImage,
-  videoUrl: recipeFields.videoUrl,
-  status: recipeFields.status,
-  servings: recipeFields.servings,
-  prepTime: recipeFields.prepTime,
-  cookTime: recipeFields.cookTime,
-  difficulty: recipeFields.difficulty,
+  ...recipeInputFields,
 };
 
 const { searchText: _searchText, ...publicRecipeFields } = recipeFields;
@@ -53,7 +42,25 @@ export const recipeWithCover = v.object({
   coverImageUrl: v.union(v.string(), v.null()),
 });
 
-export const recipePage = paginationResultValidator(recipeWithCover);
+const {
+  ingredients: _ingredients,
+  steps: _steps,
+  videoUrl: _videoUrl,
+  servings: _servings,
+  prepTime: _prepTime,
+  cookTime: _cookTime,
+  difficulty: _difficulty,
+  publishedAt: _publishedAt,
+  userId: _userId,
+  ...cardDocFields
+} = recipeDocFields;
+
+export const recipeCard = v.object({
+  ...cardDocFields,
+  coverImageUrl: v.union(v.string(), v.null()),
+});
+
+export const recipeCardPage = paginationResultValidator(recipeCard);
 
 export const recipeDetail = v.object({
   ...recipeDocFields,
@@ -69,9 +76,7 @@ export const recipeDetail = v.object({
   isBookmarked: v.boolean(),
 });
 
-const userFields = {
-  _id: v.id("users"),
-  _creationTime: v.number(),
+export const userFields = {
   clerkId: v.string(),
   name: v.optional(v.string()),
   username: v.optional(v.string()),
@@ -80,8 +85,12 @@ const userFields = {
   bio: v.optional(v.string()),
 };
 
+const { clerkId: _clerkId, profileImage: _profileImage, ...currentUserFields } = userFields;
+
 export const currentUser = v.object({
-  ...userFields,
+  _id: v.id("users"),
+  _creationTime: v.number(),
+  ...currentUserFields,
   profileImageUrl: v.union(v.string(), v.null()),
 });
 

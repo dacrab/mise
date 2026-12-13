@@ -18,8 +18,8 @@ import { nextTheme, themeOption, useTheme } from "@/hooks/useTheme";
 import { APP_NAME, FOOTER_LINKS } from "@/lib/constants";
 
 const NAV_LINKS = [
-  { to: "/", label: "Recipes", exact: true },
-  { to: "/about", label: "About", exact: true },
+  { to: "/", label: "Recipes" },
+  { to: "/about", label: "About" },
 ] as const;
 
 const USER_LINKS = [
@@ -108,7 +108,7 @@ function MobileUserMenu({ onNavigate }: { onNavigate: () => void }) {
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3">
-        <Avatar src={user?.profileImageUrl} name={user?.name} size="md" />
+        <Avatar src={user?.profileImageUrl} name={user?.name} />
         <div className="min-w-0">
           <p className="truncate font-medium text-ink">{user?.name ?? "Chef"}</p>
           {user?.username && <p className="truncate text-xs text-muted">@{user.username}</p>}
@@ -181,7 +181,7 @@ export function Header() {
               <Link
                 key={link.to}
                 to={link.to}
-                activeOptions={{ exact: link.exact }}
+                activeOptions={{ exact: true }}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink"
                 activeProps={{ className: "bg-surface-2 text-ink" }}
               >

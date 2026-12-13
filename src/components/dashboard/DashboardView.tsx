@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/Toast";
 import { useBookmarks } from "@/lib/bookmarks";
-import type { RecipeSummary } from "@/lib/recipe";
+import type { RecipeCardData } from "@/lib/recipe";
 import { formatShortDate } from "@/lib/utils";
 
 function RecipeRow({
@@ -16,7 +16,7 @@ function RecipeRow({
   pendingDeleteId,
   onDelete,
 }: {
-  recipe: RecipeSummary;
+  recipe: RecipeCardData;
   showActions: boolean;
   pendingDeleteId: Id<"recipes"> | null;
   onDelete: (id: Id<"recipes">) => void;
@@ -114,7 +114,7 @@ export function DashboardView() {
   const myRecipes = useQuery(api.recipes.myRecipes);
   const { bookmarks } = useBookmarks();
   const deleteRecipe = useMutation(api.recipes.remove);
-  const { toast } = useToast();
+  const toast = useToast();
   const [pendingDelete, setPendingDelete] = useState<Id<"recipes"> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { tab = "my-recipes" } = useSearch({ from: "/_authed/dashboard/" });

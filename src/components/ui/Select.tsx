@@ -1,21 +1,16 @@
 import { Select as BaseSelect } from "@base-ui/react/select";
 import { CheckIcon, ChevronUpDownIcon } from "@heroicons/react/24/outline";
-import { cn } from "@/lib/utils";
 
 export function Select({
   value,
   onChange,
   options,
-  placeholder = "Select…",
   id,
-  className,
 }: {
   value: string;
   onChange: (value: string) => void;
   options: Array<{ label: string; value: string }>;
-  placeholder?: string;
   id?: string;
-  className?: string;
 }) {
   const selectedLabel = value ? (options.find((option) => option.value === value)?.label ?? value) : null;
 
@@ -23,12 +18,9 @@ export function Select({
     <BaseSelect.Root value={value} onValueChange={(next) => onChange(typeof next === "string" ? next : "")}>
       <BaseSelect.Trigger
         id={id}
-        className={cn(
-          "flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface px-4 py-3 text-left text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15",
-          className,
-        )}
+        className="flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-surface px-4 py-3 text-left text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15"
       >
-        <span className={selectedLabel ? undefined : "text-muted"}>{selectedLabel ?? placeholder}</span>
+        <span className={selectedLabel ? undefined : "text-muted"}>{selectedLabel ?? "Select…"}</span>
         <BaseSelect.Icon>
           <ChevronUpDownIcon className="size-4 text-muted" />
         </BaseSelect.Icon>

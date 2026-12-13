@@ -9,6 +9,16 @@ type SearchableRecipe = {
   steps: string[];
 };
 
+export function generateSlug(title: string): string {
+  return (
+    title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 80) || "recipe"
+  );
+}
+
 export function buildSearchText(recipe: SearchableRecipe): string {
   return [recipe.title, recipe.description, recipe.category, ...recipe.ingredients, ...recipe.steps]
     .filter((part): part is string => Boolean(part?.trim()))

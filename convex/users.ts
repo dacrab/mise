@@ -4,9 +4,9 @@ import { action, internalMutation, mutation, query } from "./_generated/server";
 import { USERNAME_PATTERN, USERNAME_RULE } from "./lib/account";
 import { findUserByClerkId, getCurrentUser, requireUser } from "./lib/auth";
 import { assertImageUpload, storageUrl } from "./lib/media";
+import { checkRateLimit } from "./lib/rateLimit";
 import { deleteRecipeCascade } from "./lib/recipes";
 import { currentUser as currentUserValidator, publicUser } from "./lib/validators";
-import { checkRateLimit } from "./rateLimit";
 
 export const currentUser = query({
   args: {},
@@ -14,7 +14,15 @@ export const currentUser = query({
   handler: async (ctx) => {
     const user = await getCurrentUser(ctx);
     if (!user) return null;
-    return { ...user, profileImageUrl: await storageUrl(ctx, user.profileImage) };
+    return {
+      _id: user._id,
+      _creationTime: user._creationTime,
+      name: user.name,
+      username: user.username,
+      email: user.email,
+      bio: user.bio,
+      profileImageUrl: await storageUrl(ctx, user.profileImage),
+    };
   },
 });
 
@@ -129,7 +137,7 @@ export const deleteAccountData = internalMutation({
 
     const rateLimits = await ctx.db
       .query("rateLimits")
-      .withIndex("by_user_action", (q) => q.eq("userId", user._id))
+      .withIndex("by_user_action_creationTime", (q) => q.eq("userId", user._id))
       .collect();
     for (const limit of rateLimits) await ctx.db.delete(limit._id);
 

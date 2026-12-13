@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Primitives";
 import { FeaturedRecipeCard, RecipeCard, RecipeGridSkeleton } from "@/components/ui/RecipeCard";
 import { CATEGORIES, type Category, FEED_PAGE_SIZE } from "@/lib/constants";
-import type { RecipeSummary } from "@/lib/recipe";
+import type { RecipeCardData } from "@/lib/recipe";
 import { cn } from "@/lib/utils";
 
 export function HomePage({ q, category }: { q?: string; category?: Category }) {
@@ -43,26 +43,36 @@ export function HomePage({ q, category }: { q?: string; category?: Category }) {
     setCursors((current) => [...current, lastPage.continueCursor]);
   };
 
+  const isEmpty = grid.length === 0 && !featured;
+
   return (
     <PageLayout>
       <HomeHero featured={featured} />
       <RecipeFilters q={q} category={category} />
-      <RecipeFeed
-        results={results}
-        grid={grid}
-        featured={featured}
-        isLoading={isLoading}
-        isLoadingMore={isLoadingMore}
-        hasMore={hasMore}
-        hasFilters={hasFilters}
-        heading={heading}
-        onLoadMore={loadMore}
-      />
+      <section id="recipes" className="container-page pb-24">
+        <FeedHeader
+          count={results.length}
+          isLoading={isLoading}
+          hasMore={hasMore}
+          hasFilters={hasFilters}
+          heading={heading}
+        />
+
+        <div className="mt-8">
+          {isLoading ? (
+            <RecipeGridSkeleton />
+          ) : isEmpty ? (
+            <EmptyFeed hasFilters={hasFilters} />
+          ) : (
+            <RecipeList grid={grid} hasMore={hasMore} isLoadingMore={isLoadingMore} onLoadMore={loadMore} />
+          )}
+        </div>
+      </section>
     </PageLayout>
   );
 }
 
-function HomeHero({ featured }: { featured?: RecipeSummary }) {
+function HomeHero({ featured }: { featured?: RecipeCardData }) {
   return (
     <section className="container-page pt-12 pb-14 md:pt-20 md:pb-20">
       <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
@@ -98,52 +108,6 @@ function HomeHero({ featured }: { featured?: RecipeSummary }) {
         </div>
 
         {featured ? <FeaturedRecipeCard recipe={featured} badge="Featured" /> : <HeroPanel />}
-      </div>
-    </section>
-  );
-}
-
-function RecipeFeed({
-  results,
-  grid,
-  featured,
-  isLoading,
-  isLoadingMore,
-  hasMore,
-  hasFilters,
-  heading,
-  onLoadMore,
-}: {
-  results: RecipeSummary[];
-  grid: RecipeSummary[];
-  featured?: RecipeSummary;
-  isLoading: boolean;
-  isLoadingMore: boolean;
-  hasMore: boolean;
-  hasFilters: boolean;
-  heading: string;
-  onLoadMore: () => void;
-}) {
-  const isEmpty = grid.length === 0 && !featured;
-
-  return (
-    <section id="recipes" className="container-page pb-24">
-      <FeedHeader
-        count={results.length}
-        isLoading={isLoading}
-        hasMore={hasMore}
-        hasFilters={hasFilters}
-        heading={heading}
-      />
-
-      <div className="mt-8">
-        {isLoading ? (
-          <RecipeGridSkeleton />
-        ) : isEmpty ? (
-          <EmptyFeed hasFilters={hasFilters} />
-        ) : (
-          <RecipeList grid={grid} hasMore={hasMore} isLoadingMore={isLoadingMore} onLoadMore={onLoadMore} />
-        )}
       </div>
     </section>
   );
@@ -206,7 +170,7 @@ function RecipeList({
   isLoadingMore,
   onLoadMore,
 }: {
-  grid: RecipeSummary[];
+  grid: RecipeCardData[];
   hasMore: boolean;
   isLoadingMore: boolean;
   onLoadMore: () => void;

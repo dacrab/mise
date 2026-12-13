@@ -5,7 +5,7 @@ import { Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
-import { FieldError } from "@/components/ui/Field";
+import { FieldError, TextField } from "@/components/ui/Field";
 import { Spinner } from "@/components/ui/Primitives";
 import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
@@ -96,35 +96,6 @@ function mapAuthError(messages: Record<string, string>, error: unknown): string 
   const message = error instanceof Error ? error.message : "";
   const match = Object.entries(messages).find(([key]) => key !== "default" && message.includes(key));
   return match?.[1] ?? messages["default"] ?? "An error occurred";
-}
-
-function AuthField({
-  id,
-  label,
-  error,
-  ...props
-}: React.ComponentPropsWithRef<"input"> & {
-  id: string;
-  label: string;
-  error?: string;
-}) {
-  const errorId = `${id}-error`;
-
-  return (
-    <div>
-      <label htmlFor={id} className="label">
-        {label}
-      </label>
-      <input
-        id={id}
-        className="input"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        {...props}
-      />
-      <FieldError id={errorId} error={error ? { message: error } : undefined} />
-    </div>
-  );
 }
 
 function PasswordField({
@@ -228,7 +199,7 @@ function StepHeader({ title, description }: { title: string; description: string
 
 export function LoginForm() {
   const { signIn, fetchStatus } = useSignIn();
-  const { toast } = useToast();
+  const toast = useToast();
   const {
     register,
     handleSubmit,
@@ -251,7 +222,7 @@ export function LoginForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <AuthField
+      <TextField
         id="login-email"
         label="Email"
         type="email"
@@ -284,7 +255,7 @@ export function LoginForm() {
 
 export function SignupForm() {
   const { signUp, fetchStatus } = useSignUp();
-  const { toast } = useToast();
+  const toast = useToast();
   const {
     register,
     handleSubmit,
@@ -314,7 +285,7 @@ export function SignupForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      <AuthField
+      <TextField
         id="signup-name"
         label="Name"
         type="text"
@@ -323,7 +294,7 @@ export function SignupForm() {
         error={errors.name?.message}
         {...register("name")}
       />
-      <AuthField
+      <TextField
         id="signup-email"
         label="Email"
         type="email"
@@ -370,7 +341,7 @@ export function SignupForm() {
 
 export function ForgotPasswordForm() {
   const { signIn, fetchStatus } = useSignIn();
-  const { toast } = useToast();
+  const toast = useToast();
   const router = useRouter();
   const [step, setStep] = useState<"email" | "code" | "password">("email");
 
@@ -436,7 +407,7 @@ export function ForgotPasswordForm() {
         </button>
         <StepHeader title="Enter reset code" description={`We sent a code to ${email}.`} />
         <form onSubmit={handleVerifyCode} className="space-y-4">
-          <AuthField
+          <TextField
             id="reset-code"
             label="Reset code"
             type="text"
@@ -490,7 +461,7 @@ export function ForgotPasswordForm() {
       </Link>
       <StepHeader title="Forgot your password?" description="Enter your email and we'll send you a reset code." />
       <form onSubmit={handleRequestReset} className="space-y-4">
-        <AuthField
+        <TextField
           id="forgot-email"
           label="Email"
           type="email"

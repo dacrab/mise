@@ -83,7 +83,6 @@ export function useTheme() {
 
   const setTheme = useCallback((next: ThemePreference) => {
     writePreference(next);
-    applyTheme(resolveTheme(next));
     for (const listener of listeners) listener();
   }, []);
 

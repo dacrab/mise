@@ -2,19 +2,18 @@
   "name": "mise",
   "type": "module",
   "version": "0.0.1",
+  "private": true,
   "scripts": {
     "dev": "doppler run -- vite dev",
     "build": "vite build",
-    "start": "vite preview",
     "lint": "biome check .",
     "lint:fix": "biome check . --write",
     "typecheck": "tsc --noEmit",
     "typecheck:convex": "tsc --noEmit -p convex/tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
     "knip": "knip",
-    "validate": "bun run typecheck && bun run typecheck:convex && bun run lint && bun run knip"
+    "validate": "bun run typecheck && bun run typecheck:convex && bun run lint && bun run knip && bun run test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -43,9 +42,6 @@
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "6.3.1",
-    "@vitest/coverage-v8": "5.1.2",
-    "consola": "3.4.2",
     "knip": "6.50.0",
     "nitro": "3.0.260429-beta",
     "tailwindcss": "4.3.5",
@@ -55,8 +51,5 @@
   },
   "engines": {
     "node": ">=22.12.0"
-  },
-  "overrides": {
-    "esbuild": "0.28.2"
   }
 }

@@ -41,18 +41,18 @@ export function useFileUpload(
     onError: (error: Error) => void;
   },
 ) {
-  const { toast } = useToast();
+  const toast = useToast();
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
   const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
-  const upload = async (file: File): Promise<{ storageId: Id<"_storage">; previewUrl: string } | null> => {
+  const upload = async (file: File): Promise<void> => {
     const error = uploadError(file);
     if (error) {
       toast(error, "error");
-      return null;
+      return;
     }
 
     abortRef.current?.abort();
@@ -77,12 +77,10 @@ export function useFileUpload(
       setProgress(100);
       const previewUrl = URL.createObjectURL(file);
       options.onSuccess(storageId as Id<"_storage">, previewUrl);
-      return { storageId: storageId as Id<"_storage">, previewUrl };
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") return null;
+      if (error instanceof Error && error.name === "AbortError") return;
       setProgress(0);
       options.onError(error instanceof Error ? error : new Error(String(error)));
-      return null;
     } finally {
       setUploading(false);
     }

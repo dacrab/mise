@@ -14,7 +14,7 @@ import { MAX_IMAGE_BYTES_LABEL } from "convex/lib/limits";
 import { useAction, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useRef, useState } from "react";
-import { LoadingState, ProgressBar } from "@/components/ui/Primitives";
+import { LoadingState } from "@/components/ui/Primitives";
 import { useToast } from "@/components/ui/Toast";
 import { useFileUpload } from "@/hooks/useFileUpload";
 import { useSignOut } from "@/hooks/useSignOut";
@@ -42,18 +42,22 @@ function hasProfileChanges(viewer: Viewer, name: string, username: string, bio: 
   );
 }
 
-function useProfileEditor(viewer: Viewer | null | undefined) {
+function SettingsPage() {
+  const user = useQuery(api.users.currentUser);
+  if (!user) return <LoadingState />;
+  return <ProfileSettings key={user._id} viewer={user} />;
+}
+
+function ProfileSettings({ viewer: user }: { viewer: Viewer }) {
   const updateProfile = useMutation(api.users.updateProfile);
   const generateUploadUrl = useMutation(api.users.generateUploadUrl);
-  const { toast } = useToast();
+  const toast = useToast();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const previewUrlRef = useRef<string | null>(null);
-  const initializedUserIdRef = useRef<string | undefined>(undefined);
 
-  const [name, setName] = useState("");
-  const [username, setUsername] = useState("");
-  const [bio, setBio] = useState("");
+  const [name, setName] = useState(() => user.name ?? "");
+  const [username, setUsername] = useState(() => user.username ?? "");
+  const [bio, setBio] = useState(() => user.bio ?? "");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [newProfileImage, setNewProfileImage] = useState<Id<"_storage"> | null>(null);
   const [saving, setSaving] = useState(false);
@@ -64,8 +68,6 @@ function useProfileEditor(viewer: Viewer | null | undefined) {
     progress: uploadProgress,
   } = useFileUpload(() => generateUploadUrl(), {
     onSuccess: (storageId, preview) => {
-      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
-      previewUrlRef.current = preview;
       setPreviewUrl(preview);
       setNewProfileImage(storageId);
       toast("Photo uploaded", "success");
@@ -73,26 +75,19 @@ function useProfileEditor(viewer: Viewer | null | undefined) {
     onError: () => toast("Could not upload image", "error"),
   });
 
-  useEffect(() => {
-    if (!viewer || viewer._id === initializedUserIdRef.current) return;
-    initializedUserIdRef.current = viewer._id;
-    setName(viewer.name ?? "");
-    setUsername(viewer.username ?? "");
-    setBio(viewer.bio ?? "");
-  }, [viewer]);
-
   useEffect(
     () => () => {
-      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
+      if (previewUrl?.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
     },
-    [],
+    [previewUrl],
   );
 
-  const hasChanges = viewer && hasProfileChanges(viewer, name, username, bio, newProfileImage);
+  const avatar = previewUrl ?? user.profileImageUrl ?? null;
+  const hasChanges = hasProfileChanges(user, name, username, bio, newProfileImage);
 
-  const save = async (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!(viewer && hasChanges) || saving) return;
+    if (!hasChanges || saving) return;
 
     const error = profileError(name, username);
     if (error) {
@@ -109,8 +104,6 @@ function useProfileEditor(viewer: Viewer | null | undefined) {
         profileImage: newProfileImage ?? undefined,
       });
       setNewProfileImage(null);
-      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
-      previewUrlRef.current = null;
       setPreviewUrl(null);
       toast("Profile saved", "success");
     } catch (error) {
@@ -120,46 +113,9 @@ function useProfileEditor(viewer: Viewer | null | undefined) {
     }
   };
 
-  return {
-    fileInputRef,
-    avatar: previewUrl ?? viewer?.profileImageUrl ?? null,
-    uploading,
-    uploadProgress,
-    handleInputChange,
-    name,
-    setName,
-    username,
-    setUsername,
-    bio,
-    setBio,
-    hasChanges,
-    saving,
-    save,
-  };
-}
-
-function SettingsPage() {
-  const user = useQuery(api.users.currentUser);
-  const {
-    fileInputRef,
-    avatar,
-    uploading,
-    uploadProgress,
-    handleInputChange,
-    name,
-    setName,
-    username,
-    setUsername,
-    bio,
-    setBio,
-    hasChanges,
-    saving,
-    save: handleSubmit,
-  } = useProfileEditor(user);
   const deleteAccount = useAction(api.users.deleteAccount);
   const myRecipes = useQuery(api.recipes.myRecipes);
   const { bookmarks } = useBookmarks();
-  const { toast } = useToast();
   const signOut = useSignOut();
   const { preference, setTheme } = useTheme();
 
@@ -175,12 +131,9 @@ function SettingsPage() {
       setDeleting(false);
       return;
     }
-    toast("Your account has been deleted", "success");
     await signOut("/");
     window.location.replace("/");
   };
-
-  if (!user) return <LoadingState />;
 
   return (
     <div className="container-page py-10 md:py-14">
@@ -234,7 +187,6 @@ function SettingsPage() {
                 >
                   {uploading ? "Uploading…" : "Change photo"}
                 </button>
-                {uploading && <ProgressBar value={uploadProgress} className="mt-2 w-44" />}
               </div>
             </div>
 

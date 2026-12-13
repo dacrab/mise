@@ -4,15 +4,23 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
 import type { Id } from "convex/_generated/dataModel";
 import { useConvexAuth, useMutation } from "convex/react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Controller, FormProvider, useFieldArray, useForm, useFormContext, useWatch } from "react-hook-form";
 import { z } from "zod";
-import { FieldError } from "@/components/ui/Field";
+import { FieldError, TextField } from "@/components/ui/Field";
 import { LoadingState, ProgressBar } from "@/components/ui/Primitives";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { useFileUpload } from "@/hooks/useFileUpload";
-import { CATEGORIES, DIFFICULTIES, MAX_MINUTES, MAX_SERVINGS, MIN_MINUTES, MIN_SERVINGS } from "@/lib/constants";
+import {
+  CATEGORIES,
+  DIFFICULTIES,
+  MAX_MINUTES,
+  MAX_SERVINGS,
+  MAX_TITLE_LENGTH,
+  MIN_MINUTES,
+  MIN_SERVINGS,
+} from "@/lib/constants";
 import type { RecipeSummary } from "@/lib/recipe";
 import { cn, getErrorMessage } from "@/lib/utils";
 
@@ -25,7 +33,11 @@ const numericString = (min: number, max: number, minMessage: string, maxMessage:
     .refine((value) => !value || Number(value) <= max, { message: maxMessage });
 
 const recipeSchema = z.object({
-  title: z.string().trim().min(1, "Please add a title").max(200, "Title must be under 200 characters"),
+  title: z
+    .string()
+    .trim()
+    .min(1, "Please add a title")
+    .max(MAX_TITLE_LENGTH, `Title must be under ${MAX_TITLE_LENGTH} characters`),
   description: z.string(),
   category: z.enum(CATEGORIES),
   difficulty: z.string(),
@@ -62,7 +74,7 @@ function editorDefaults(initialData?: RecipeSummary): RecipeFormData {
   return {
     title: initialData?.title ?? "",
     description: initialData?.description ?? "",
-    category: CATEGORIES.find((category) => category === initialData?.category) ?? "General",
+    category: initialData?.category ?? "General",
     difficulty: initialData?.difficulty ?? "",
     prepTime: initialData?.prepTime != null ? String(initialData.prepTime) : "",
     cookTime: initialData?.cookTime != null ? String(initialData.cookTime) : "",
@@ -87,30 +99,6 @@ function buildPayload(data: RecipeFormData, coverImage: Id<"_storage"> | null, i
     coverImage: coverImage ?? undefined,
     videoUrl: data.videoUrl.trim() || undefined,
   };
-}
-
-function NumberField({
-  id,
-  label,
-  error,
-  ...props
-}: React.ComponentPropsWithRef<"input"> & { id: string; label: string; error?: string }) {
-  return (
-    <div>
-      <label htmlFor={id} className="label text-xs">
-        {label}
-      </label>
-      <input
-        id={id}
-        type="number"
-        className="input py-2.5 text-sm"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? `${id}-error` : undefined}
-        {...props}
-      />
-      <FieldError id={`${id}-error`} error={error ? { message: error } : undefined} />
-    </div>
-  );
 }
 
 function EditorSidebar() {
@@ -169,18 +157,24 @@ function EditorSidebar() {
         <section className="card p-5">
           <h2 className="text-base font-medium">Time & servings</h2>
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <NumberField
+            <TextField
               id="recipe-prep-time"
               label="Prep (min)"
+              type="number"
+              className="input py-2.5 text-sm"
+              labelClassName="text-xs"
               placeholder="15"
               min={MIN_MINUTES}
               max={MAX_MINUTES}
               error={errors.prepTime?.message}
               {...register("prepTime")}
             />
-            <NumberField
+            <TextField
               id="recipe-cook-time"
               label="Cook (min)"
+              type="number"
+              className="input py-2.5 text-sm"
+              labelClassName="text-xs"
               placeholder="30"
               min={MIN_MINUTES}
               max={MAX_MINUTES}
@@ -189,9 +183,12 @@ function EditorSidebar() {
             />
           </div>
           <div className="mt-3">
-            <NumberField
+            <TextField
               id="recipe-servings"
               label="Servings"
+              type="number"
+              className="input py-2.5 text-sm"
+              labelClassName="text-xs"
               placeholder="4"
               min={MIN_SERVINGS}
               max={MAX_SERVINGS}
@@ -315,9 +312,74 @@ function EditorHeader({
   );
 }
 
+function AutosaveWatcher({
+  initialData,
+  coverImage,
+  lastSavedPayloadRef,
+  onSaved,
+}: {
+  initialData?: RecipeSummary;
+  coverImage: Id<"_storage"> | null;
+  lastSavedPayloadRef: React.RefObject<string | null>;
+  onSaved: () => void;
+}) {
+  const toast = useToast();
+  const updateRecipe = useMutation(api.recipes.update);
+  const {
+    control,
+    getValues,
+    reset,
+    formState: { isDirty },
+  } = useFormContext<RecipeFormData>();
+  const watchedValues = useWatch<RecipeFormData>({ control });
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: watchedValues is the timer re-arm signal
+  useEffect(() => {
+    if (!(initialData && isDirty)) return;
+    const recipeId = initialData._id;
+    const status = initialData.status ?? "draft";
+    const timer = setTimeout(async () => {
+      const formValues = getValues();
+      const payload = {
+        ...buildPayload(
+          formValues,
+          coverImage,
+          values(formValues.ingredients).filter(Boolean),
+          values(formValues.steps).filter(Boolean),
+        ),
+        status,
+      };
+      const fingerprint = JSON.stringify(payload);
+      if (fingerprint === lastSavedPayloadRef.current) return;
+      try {
+        await updateRecipe({ id: recipeId, ...payload });
+        lastSavedPayloadRef.current = fingerprint;
+        onSaved();
+        reset({ ...formValues });
+      } catch {
+        toast("Autosave failed", "error");
+      }
+    }, AUTOSAVE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [
+    initialData,
+    isDirty,
+    watchedValues,
+    coverImage,
+    updateRecipe,
+    reset,
+    getValues,
+    toast,
+    lastSavedPayloadRef,
+    onSaved,
+  ]);
+
+  return null;
+}
+
 export function RecipeEditor({ initialData }: { initialData?: RecipeSummary }) {
   const isEditing = initialData !== undefined;
-  const { toast } = useToast();
+  const toast = useToast();
   const { isLoading: isAuthLoading } = useConvexAuth();
   const navigate = useNavigate();
 
@@ -326,7 +388,6 @@ export function RecipeEditor({ initialData }: { initialData?: RecipeSummary }) {
   const [coverImage, setCoverImage] = useState<Id<"_storage"> | null>(initialData?.coverImage ?? null);
   const [coverImageUrl, setCoverImageUrl] = useState(initialData?.coverImageUrl ?? "");
 
-  const pendingStatusRef = useRef<RecipeStatus | null>(null);
   const lastSavedPayloadRef = useRef<string | null>(null);
 
   const form = useForm<RecipeFormData>({
@@ -338,8 +399,6 @@ export function RecipeEditor({ initialData }: { initialData?: RecipeSummary }) {
     register,
     control,
     handleSubmit: rhfHandleSubmit,
-    getValues,
-    reset,
     formState: { errors, isDirty },
   } = form;
 
@@ -350,7 +409,17 @@ export function RecipeEditor({ initialData }: { initialData?: RecipeSummary }) {
   } = useFieldArray({ control, name: "ingredients" });
   const { fields: stepFields, append: appendStep, remove: removeStep } = useFieldArray({ control, name: "steps" });
 
-  const watchedValues = useWatch<RecipeFormData>({ control });
+  const ingredientCount = useWatch({
+    control,
+    name: "ingredients",
+    compute: (items) => items?.filter((item) => item.value).length ?? 0,
+  });
+  const stepCount = useWatch({
+    control,
+    name: "steps",
+    compute: (items) => items?.filter((item) => item.value).length ?? 0,
+  });
+  const handleAutosaved = useCallback(() => setLastSaved(new Date()), []);
 
   useEffect(() => {
     const handler = (event: BeforeUnloadEvent) => {
@@ -370,38 +439,12 @@ export function RecipeEditor({ initialData }: { initialData?: RecipeSummary }) {
     progress: uploadProgress,
   } = useFileUpload(() => generateUploadUrl(), {
     onSuccess: (storageId, previewUrl) => {
-      if (coverImageUrl.startsWith("blob:")) URL.revokeObjectURL(coverImageUrl);
       setCoverImage(storageId);
       setCoverImageUrl(previewUrl);
       toast("Image uploaded", "success");
     },
     onError: () => toast("Could not upload image", "error"),
   });
-
-  // biome-ignore lint/correctness/useExhaustiveDependencies: watchedValues is the timer re-arm signal
-  useEffect(() => {
-    if (!(initialData && isDirty)) return;
-    const recipeId = initialData._id;
-    const status = initialData.status ?? "draft";
-    const timer = setTimeout(async () => {
-      const formValues = getValues();
-      const payload = {
-        ...buildPayload(formValues, coverImage, values(formValues.ingredients), values(formValues.steps)),
-        status,
-      };
-      const fingerprint = JSON.stringify(payload);
-      if (fingerprint === lastSavedPayloadRef.current) return;
-      try {
-        await updateRecipe({ id: recipeId, ...payload });
-        lastSavedPayloadRef.current = fingerprint;
-        setLastSaved(new Date());
-        reset({ ...formValues });
-      } catch {
-        toast("Autosave failed", "error");
-      }
-    }, AUTOSAVE_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [initialData, isDirty, watchedValues, coverImage, updateRecipe, reset, getValues, toast]);
 
   useEffect(
     () => () => {
@@ -412,10 +455,7 @@ export function RecipeEditor({ initialData }: { initialData?: RecipeSummary }) {
 
   if (isAuthLoading) return <LoadingState />;
 
-  const handleSubmit = async (data: RecipeFormData) => {
-    const status = pendingStatusRef.current;
-    if (!status) return;
-
+  const handleSubmit = async (data: RecipeFormData, status: RecipeStatus) => {
     const validIngredients = values(data.ingredients).filter(Boolean);
     const validSteps = values(data.steps).filter(Boolean);
 
@@ -434,17 +474,21 @@ export function RecipeEditor({ initialData }: { initialData?: RecipeSummary }) {
       toast(getErrorMessage(error), "error");
     } finally {
       setLoading(false);
-      pendingStatusRef.current = null;
     }
   };
 
   const triggerSubmit = (status: RecipeStatus) => {
-    pendingStatusRef.current = status;
-    void rhfHandleSubmit(handleSubmit)();
+    void rhfHandleSubmit((data) => handleSubmit(data, status))();
   };
 
   return (
     <FormProvider {...form}>
+      <AutosaveWatcher
+        initialData={initialData}
+        coverImage={coverImage}
+        lastSavedPayloadRef={lastSavedPayloadRef}
+        onSaved={handleAutosaved}
+      />
       <div className="min-h-[calc(100svh-4rem)]">
         <EditorHeader
           isEditing={isEditing}
@@ -470,7 +514,7 @@ export function RecipeEditor({ initialData }: { initialData?: RecipeSummary }) {
                   type="text"
                   className="w-full border-0 bg-transparent py-2 font-display text-3xl font-medium outline-none placeholder:text-muted/60 focus:ring-0 sm:text-4xl"
                   placeholder="Recipe title"
-                  maxLength={200}
+                  maxLength={MAX_TITLE_LENGTH}
                   aria-label="Recipe title"
                   aria-invalid={errors.title ? true : undefined}
                   aria-describedby={errors.title ? "recipe-title-error" : undefined}
@@ -498,9 +542,7 @@ export function RecipeEditor({ initialData }: { initialData?: RecipeSummary }) {
               <section className="card p-5 sm:p-6">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xl font-medium">Ingredients</h2>
-                  <span className="text-xs text-muted">
-                    {ingredientFields.filter((_, index) => watchedValues.ingredients?.[index]?.value).length} items
-                  </span>
+                  <span className="text-xs text-muted">{ingredientCount} items</span>
                 </div>
                 <div className="mt-4 space-y-1">
                   {ingredientFields.map((field, index) => (
@@ -537,9 +579,7 @@ export function RecipeEditor({ initialData }: { initialData?: RecipeSummary }) {
               <section className="card p-5 sm:p-6">
                 <div className="flex items-center justify-between">
                   <h2 className="text-xl font-medium">Instructions</h2>
-                  <span className="text-xs text-muted">
-                    {stepFields.filter((_, index) => watchedValues.steps?.[index]?.value).length} steps
-                  </span>
+                  <span className="text-xs text-muted">{stepCount} steps</span>
                 </div>
                 <div className="mt-5 space-y-4">
                   {stepFields.map((field, index) => (

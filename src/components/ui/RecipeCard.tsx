@@ -3,13 +3,13 @@ import { Link } from "@tanstack/react-router";
 import { memo } from "react";
 import { BookmarkButton } from "@/components/recipe/BookmarkButton";
 import { EditorialPanel } from "@/components/ui/EditorialPanel";
-import type { RecipeSummary } from "@/lib/recipe";
+import type { RecipeCardData } from "@/lib/recipe";
 
 export const RecipeCard = memo(function RecipeCard({
   recipe,
   priority = false,
 }: {
-  recipe: RecipeSummary;
+  recipe: RecipeCardData;
   priority?: boolean;
 }) {
   return (
@@ -50,14 +50,14 @@ export const FeaturedRecipeCard = memo(function FeaturedRecipeCard({
   recipe,
   badge,
 }: {
-  recipe: RecipeSummary;
-  badge?: string;
+  recipe: RecipeCardData;
+  badge: string;
 }) {
   if (!recipe.coverImageUrl) {
     return (
       <Link to="/recipe/$slug" params={{ slug: recipe.slug }} className="group block">
         <EditorialPanel
-          label={badge ?? "From the kitchen"}
+          label={badge}
           footer={
             <span className="inline-flex items-center gap-2 text-sm font-medium text-canvas/80 group-hover:text-canvas">
               Read the recipe <span aria-hidden="true">→</span>
@@ -89,11 +89,9 @@ export const FeaturedRecipeCard = memo(function FeaturedRecipeCard({
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 p-7 text-white sm:p-8">
-        {badge && (
-          <span className="inline-flex rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] backdrop-blur-sm">
-            {badge}
-          </span>
-        )}
+        <span className="inline-flex rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] backdrop-blur-sm">
+          {badge}
+        </span>
         <p className="mt-3 text-[11px] uppercase tracking-[0.16em] text-white/65">{recipe.category}</p>
         <h2 className="mt-1.5 font-display text-2xl font-medium leading-tight text-balance sm:text-3xl">
           {recipe.title}
@@ -103,10 +101,10 @@ export const FeaturedRecipeCard = memo(function FeaturedRecipeCard({
   );
 });
 
-export function RecipeGridSkeleton({ count = 6 }: { count?: number }) {
+export function RecipeGridSkeleton() {
   return (
     <div className="recipe-grid">
-      {Array.from({ length: count }, (_, index) => (
+      {Array.from({ length: 6 }, (_, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton with a fixed count
         <div key={index}>
           <div className="skeleton aspect-[4/3] rounded-2xl" />

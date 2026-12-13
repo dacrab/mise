@@ -3,18 +3,15 @@
   "mcp": {
     "convex": {
       "type": "local",
-      "command": ["npx", "-y", "convex@latest", "mcp", "start", "--project-dir", "."],
-      "enabled": true
+      "command": ["bunx", "convex", "mcp", "start", "--project-dir", "."]
     },
     "sentry": {
       "type": "remote",
-      "url": "https://mcp.sentry.dev/mcp",
-      "enabled": true
+      "url": "https://mcp.sentry.dev/mcp"
     },
     "doppler": {
       "type": "local",
-      "command": ["npx", "-y", "@dopplerhq/mcp-server"],
-      "enabled": true
+      "command": ["bunx", "@dopplerhq/mcp-server"]
     }
   }
 }

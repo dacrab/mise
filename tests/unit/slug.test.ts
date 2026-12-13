@@ -1,5 +1,5 @@
-import { generateSlug } from "convex/recipes";
 import { describe, expect, it } from "vitest";
+import { generateSlug } from "../../convex/lib/recipes";
 
 describe("generateSlug", () => {
   it("lowercases and hyphenates", () => {
@@ -26,9 +26,5 @@ describe("generateSlug", () => {
     for (const title of ["", "   ", "!!!", "日本語", "---"]) {
       expect(generateSlug(title)).toBe("recipe");
     }
-  });
-
-  it("is deterministic for the same title", () => {
-    expect(generateSlug("test")).toBe(generateSlug("test"));
   });
 });

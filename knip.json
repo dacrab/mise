@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/routes/**/*.tsx", "convex/**/*.ts", "tests/**/*.test.{ts,tsx}", "src/styles.css"],
+  "entry": ["src/routes/**/*.tsx", "convex/**/*.ts", "tests/**/*.test.ts"],
   "project": ["src/**/*.{ts,tsx,css}", "convex/**/*.ts", "tests/**/*.{ts,tsx}"],
   "ignoreBinaries": ["doppler"]
 }

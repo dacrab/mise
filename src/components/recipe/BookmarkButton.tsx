@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 export function BookmarkButton({ recipeId, variant = "page" }: { recipeId: Id<"recipes">; variant?: "card" | "page" }) {
   const { isAuthenticated } = useConvexAuth();
   const { bookmarkedIds, toggle } = useBookmarks();
-  const { toast } = useToast();
+  const toast = useToast();
   const [isPending, setIsPending] = useState(false);
 
   const isBookmarked = bookmarkedIds.has(recipeId);
@@ -28,24 +28,9 @@ export function BookmarkButton({ recipeId, variant = "page" }: { recipeId: Id<"r
     }
   };
 
-  if (variant === "card") {
-    if (!isAuthenticated) return null;
-    return (
-      <button
-        type="button"
-        onClick={() => void handleToggle()}
-        disabled={isPending}
-        aria-label={label}
-        aria-pressed={isBookmarked}
-        className={cn(
-          "flex size-9 items-center justify-center rounded-full shadow-soft backdrop-blur-sm transition-colors disabled:opacity-50",
-          isBookmarked ? "bg-surface text-accent" : "bg-black/35 text-white hover:bg-black/55",
-        )}
-      >
-        <Icon className="size-4" />
-      </button>
-    );
-  }
+  if (variant === "card" && !isAuthenticated) return null;
+
+  const isCard = variant === "card";
 
   return (
     <button
@@ -55,14 +40,20 @@ export function BookmarkButton({ recipeId, variant = "page" }: { recipeId: Id<"r
       aria-label={label}
       aria-pressed={isBookmarked}
       className={cn(
-        "btn btn-sm border",
-        isBookmarked
-          ? "border-accent/20 bg-accent-soft text-accent"
-          : "border-line bg-surface text-ink-soft hover:text-ink",
+        isCard
+          ? "flex size-9 items-center justify-center rounded-full shadow-soft backdrop-blur-sm transition-colors disabled:opacity-50"
+          : "btn btn-sm border",
+        isCard
+          ? isBookmarked
+            ? "bg-surface text-accent"
+            : "bg-black/35 text-white hover:bg-black/55"
+          : isBookmarked
+            ? "border-accent/20 bg-accent-soft text-accent"
+            : "border-line bg-surface text-ink-soft hover:text-ink",
       )}
     >
       <Icon className="size-4" />
-      {isBookmarked ? "Saved" : "Save"}
+      {!isCard && (isBookmarked ? "Saved" : "Save")}
     </button>
   );
 }

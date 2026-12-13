@@ -9,17 +9,13 @@ export const SITE_URL = import.meta.env["VITE_SITE_URL"] ?? "https://mise.cookin
 export const CATEGORIES = RECIPE_CATEGORIES;
 export type Category = (typeof CATEGORIES)[number];
 
-export const DIFFICULTIES = ["Easy", "Medium", "Hard", "Expert"] as const;
+export { DIFFICULTIES } from "convex/lib/categories";
+export { MAX_MINUTES, MAX_SERVINGS, MAX_TITLE_LENGTH, MIN_MINUTES, MIN_SERVINGS } from "convex/lib/limits";
 
 export const FOOTER_LINKS = [
   { to: "/about", label: "About" },
   { to: "/privacy", label: "Privacy" },
   { to: "/terms", label: "Terms" },
 ] as const;
-
-export const MIN_MINUTES = 0;
-export const MAX_MINUTES = 24 * 60;
-export const MIN_SERVINGS = 1;
-export const MAX_SERVINGS = 100;
 
 export const FEED_PAGE_SIZE = 24;

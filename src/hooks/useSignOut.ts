@@ -4,7 +4,7 @@ import { useToast } from "@/components/ui/Toast";
 
 export function useSignOut() {
   const { signOut } = useClerk();
-  const { toast } = useToast();
+  const toast = useToast();
 
   return useCallback(
     async (redirectUrl = "/") => {
