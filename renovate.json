@@ -3,6 +3,11 @@
   "extends": ["github>dacrab/renovate-config"],
   "packageRules": [
     {
+      "description": "@sentry/vite-plugin 11.26 pulls @sentry/node code that rolldown fails to parse ([PARSE_ERROR] Unexpected token in @sentry/node ESM), breaking the build; hold below 11.26 until upstream compat is fixed",
+      "matchPackageNames": ["@sentry/vite-plugin"],
+      "allowedVersions": "<11.26.0"
+    },
+    {
       "description": "vite 8.4.2 bundles rolldown 1.4.0, which fails to parse @sentry/node ESM (rolldown regression); stays on 8.4.1/rolldown 1.3.x until fixed upstream",
       "matchPackageNames": ["vite"],
       "allowedVersions": "<8.4.2"
