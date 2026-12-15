@@ -3,18 +3,14 @@ import { ConvexQueryClient } from "@convex-dev/react-query";
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
+import { requireEnv, requireUrlEnv } from "convex/lib/env";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { ToastProvider } from "@/components/ui/Toast";
 import { BookmarksProvider } from "@/lib/bookmarks";
 import { routeTree } from "./routeTree.gen";
 
-function env(key: string) {
-  const val = import.meta.env[key];
-  if (typeof val !== "string" || !val) throw new Error(`Missing ${key}`);
-  return val;
-}
-
-const CONVEX_URL = env("VITE_CONVEX_URL");
+const CONVEX_URL = requireUrlEnv("VITE_CONVEX_URL", import.meta.env["VITE_CONVEX_URL"]);
+const CLERK_PUBLISHABLE_KEY = requireEnv("VITE_CLERK_PUBLISHABLE_KEY", import.meta.env["VITE_CLERK_PUBLISHABLE_KEY"]);
 
 function createAppRouter() {
   const convexQueryClient = new ConvexQueryClient(CONVEX_URL);
@@ -38,7 +34,7 @@ function createAppRouter() {
     scrollRestoration: true,
     // biome-ignore lint/correctness/noComponentHookFactories: InnerWrap closes over this router's clients and is created once per router.
     InnerWrap: ({ children }) => (
-      <ClerkProvider publishableKey={env("VITE_CLERK_PUBLISHABLE_KEY")}>
+      <ClerkProvider publishableKey={CLERK_PUBLISHABLE_KEY}>
         <ConvexProviderWithClerk client={convexQueryClient.convexClient} useAuth={useAuth}>
           <ToastProvider>
             <BookmarksProvider>{children}</BookmarksProvider>

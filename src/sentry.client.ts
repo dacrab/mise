@@ -1,7 +1,8 @@
 import * as Sentry from "@sentry/react";
+import { optionalUrlEnv } from "convex/lib/env";
 
 export function initClientSentry() {
-  const dsn = import.meta.env["VITE_SENTRY_DSN"];
+  const dsn = optionalUrlEnv("VITE_SENTRY_DSN", import.meta.env["VITE_SENTRY_DSN"]);
   if (!dsn) return;
   Sentry.init({
     dsn,

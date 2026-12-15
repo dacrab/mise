@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { internal } from "./_generated/api";
 import { action, internalMutation, mutation, query } from "./_generated/server";
-import { USERNAME_PATTERN, USERNAME_RULE } from "./lib/account";
+import { assertProfileFields, USERNAME_PATTERN, USERNAME_RULE } from "./lib/account";
 import { findUserByClerkId, getCurrentUser, requireUser } from "./lib/auth";
 import { assertImageUpload, storageUrl } from "./lib/media";
 import { checkRateLimit } from "./lib/rateLimit";
@@ -17,11 +17,11 @@ export const currentUser = query({
     return {
       _id: user._id,
       _creationTime: user._creationTime,
-      name: user.name,
-      username: user.username,
-      email: user.email,
-      bio: user.bio,
       profileImageUrl: await storageUrl(ctx, user.profileImage),
+      ...(user.name !== undefined ? { name: user.name } : {}),
+      ...(user.username !== undefined ? { username: user.username } : {}),
+      ...(user.email !== undefined ? { email: user.email } : {}),
+      ...(user.bio !== undefined ? { bio: user.bio } : {}),
     };
   },
 });
@@ -37,10 +37,10 @@ export const getByUsername = query({
     if (!user) return null;
     return {
       _id: user._id,
-      name: user.name,
-      username: user.username,
-      bio: user.bio,
       profileImageUrl: await storageUrl(ctx, user.profileImage),
+      ...(user.name !== undefined ? { name: user.name } : {}),
+      ...(user.username !== undefined ? { username: user.username } : {}),
+      ...(user.bio !== undefined ? { bio: user.bio } : {}),
     };
   },
 });
@@ -55,6 +55,7 @@ export const updateProfile = mutation({
   returns: v.null(),
   handler: async (ctx, args) => {
     const user = await requireUser(ctx);
+    assertProfileFields(args);
     const patch = { ...args };
     if (args.profileImage !== undefined) await assertImageUpload(ctx, args.profileImage);
 

@@ -5,11 +5,11 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUser, requireUser } from "./lib/auth";
 import type { RecipeCategory } from "./lib/categories";
-import { DIFFICULTIES } from "./lib/categories";
+import { DIFFICULTIES, isDifficulty } from "./lib/categories";
 import { MAX_MINUTES, MAX_SERVINGS, MAX_TITLE_LENGTH, MIN_MINUTES, MIN_SERVINGS } from "./lib/limits";
 import { assertImageUpload, storageUrl } from "./lib/media";
 import { checkRateLimit } from "./lib/rateLimit";
-import { buildSearchText, deleteRecipeCascade, generateSlug } from "./lib/recipes";
+import { assertPublishable, assertVideoUrl, buildSearchText, deleteRecipeCascade, generateSlug } from "./lib/recipes";
 import {
   recipeCard,
   recipeCardPage,
@@ -38,7 +38,7 @@ async function generateUniqueSlug(ctx: MutationCtx, title: string, recipeId?: Id
   }
 }
 
-async function withCoverUrl<T extends { coverImage?: Id<"_storage">; searchText?: string }>(
+async function withCoverUrl<T extends { coverImage?: Id<"_storage"> | undefined; searchText?: string | undefined }>(
   ctx: QueryCtx,
   item: T,
 ): Promise<Omit<T, "searchText"> & { coverImageUrl: string | null }> {
@@ -49,7 +49,7 @@ async function withCoverUrl<T extends { coverImage?: Id<"_storage">; searchText?
   };
 }
 
-async function withCoverUrls<T extends { coverImage?: Id<"_storage">; searchText?: string }>(
+async function withCoverUrls<T extends { coverImage?: Id<"_storage"> | undefined; searchText?: string | undefined }>(
   ctx: QueryCtx,
   items: T[],
 ): Promise<Array<Omit<T, "searchText"> & { coverImageUrl: string | null }>> {
@@ -62,11 +62,11 @@ function toCard(recipe: Doc<"recipes">) {
     _creationTime: recipe._creationTime,
     slug: recipe.slug,
     title: recipe.title,
-    description: recipe.description,
     category: recipe.category,
-    coverImage: recipe.coverImage,
     status: recipe.status,
-    updatedAt: recipe.updatedAt,
+    ...(recipe.description !== undefined ? { description: recipe.description } : {}),
+    ...(recipe.coverImage !== undefined ? { coverImage: recipe.coverImage } : {}),
+    ...(recipe.updatedAt !== undefined ? { updatedAt: recipe.updatedAt } : {}),
   };
 }
 
@@ -151,9 +151,9 @@ export const getBySlug = query({
       ...(await withCoverUrl(ctx, recipe)),
       author: author
         ? {
-            name: author.name,
-            username: author.username,
             profileImageUrl: await storageUrl(ctx, author.profileImage),
+            ...(author.name !== undefined ? { name: author.name } : {}),
+            ...(author.username !== undefined ? { username: author.username } : {}),
           }
         : null,
       isBookmarked,
@@ -211,28 +211,6 @@ export const getById = query({
 
 type RecipeArgs = ObjectType<typeof recipeInputFields>;
 
-function assertVideoUrl(videoUrl: string | undefined) {
-  if (videoUrl === undefined || videoUrl.trim() === "") return;
-
-  let parsed: URL;
-  try {
-    parsed = new URL(videoUrl);
-  } catch {
-    throw new ConvexError("Video URL must be a valid link");
-  }
-  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-    throw new ConvexError("Video URL must start with http:// or https://");
-  }
-}
-
-function assertPublishable(args: Pick<RecipeArgs, "status" | "title" | "ingredients" | "steps">) {
-  if (args.status !== "published") return;
-  const hasText = (items: string[]) => items.some((item) => item.trim() !== "");
-  if (!(args.title.trim() && hasText(args.ingredients) && hasText(args.steps))) {
-    throw new ConvexError("Published recipes need a title, at least one ingredient, and one step");
-  }
-}
-
 async function validateRecipeArgs(ctx: MutationCtx, args: RecipeArgs) {
   assertPublishable(args);
   assertVideoUrl(args.videoUrl);
@@ -241,7 +219,7 @@ async function validateRecipeArgs(ctx: MutationCtx, args: RecipeArgs) {
   if (args.title.length > MAX_TITLE_LENGTH) {
     throw new ConvexError(`Title must be under ${MAX_TITLE_LENGTH} characters`);
   }
-  if (args.difficulty !== undefined && !(DIFFICULTIES as readonly string[]).includes(args.difficulty)) {
+  if (args.difficulty !== undefined && !isDifficulty(args.difficulty)) {
     throw new ConvexError(`Difficulty must be one of: ${DIFFICULTIES.join(", ")}`);
   }
   const outOfRange = (value: number | undefined, min: number, max: number) =>

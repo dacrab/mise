@@ -6,12 +6,13 @@ import { api } from "convex/_generated/api";
 import { MetaStat } from "@/components/ui/MetaStat";
 import { LoadingState } from "@/components/ui/Primitives";
 import { APP_TITLE_SUFFIX } from "@/lib/constants";
+import { ensureConvexQuery } from "@/lib/query";
 import { recipeStats } from "@/lib/recipe";
 import { formatDate } from "@/lib/utils";
 
 export const Route = createFileRoute("/recipe/$slug_/print")({
   loader: ({ params, context: { queryClient } }) =>
-    queryClient.ensureQueryData(convexQuery(api.recipes.getBySlug, { slug: params.slug })),
+    ensureConvexQuery(queryClient, api.recipes.getBySlug, { slug: params.slug }),
   component: PrintRecipe,
   pendingComponent: LoadingState,
   errorComponent: ({ reset }) => (

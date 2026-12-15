@@ -24,8 +24,8 @@ export async function requireUser(ctx: MutationCtx): Promise<Doc<"users">> {
 
   const id = await ctx.db.insert("users", {
     clerkId: identity.subject,
-    email: identity.email,
-    name: identity.name,
+    ...(identity.email !== undefined ? { email: identity.email } : {}),
+    ...(identity.name !== undefined ? { name: identity.name } : {}),
   });
   const created = await ctx.db.get(id);
   if (!created) throw new ConvexError("Could not create your account. Please try again.");

@@ -5,9 +5,13 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 
-const hasSentryConfig = Boolean(
-  process.env["SENTRY_ORG"] && process.env["SENTRY_PROJECT"] && process.env["SENTRY_AUTH_TOKEN"],
-);
+const sentryOrg = process.env["SENTRY_ORG"];
+const sentryProject = process.env["SENTRY_PROJECT"];
+const sentryAuthToken = process.env["SENTRY_AUTH_TOKEN"];
+const sentryConfig =
+  sentryOrg && sentryProject && sentryAuthToken
+    ? { org: sentryOrg, project: sentryProject, authToken: sentryAuthToken }
+    : null;
 
 export default defineConfig({
   resolve: {
@@ -21,12 +25,10 @@ export default defineConfig({
     tanstackStart(),
     nitro({ preset: "vercel", logLevel: 2 }),
     tailwindcss(),
-    ...(hasSentryConfig
+    ...(sentryConfig
       ? [
           sentryVitePlugin({
-            org: process.env["SENTRY_ORG"],
-            project: process.env["SENTRY_PROJECT"],
-            authToken: process.env["SENTRY_AUTH_TOKEN"],
+            ...sentryConfig,
             telemetry: false,
             silent: true,
             sourcemaps: {
@@ -37,7 +39,7 @@ export default defineConfig({
       : []),
   ],
   build: {
-    sourcemap: hasSentryConfig,
+    sourcemap: Boolean(sentryConfig),
     chunkSizeWarningLimit: 600,
     rollupOptions: {
       onwarn(warning, warn) {

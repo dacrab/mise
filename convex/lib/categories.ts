@@ -16,4 +16,6 @@ export type RecipeCategory = (typeof RECIPE_CATEGORIES)[number];
 
 export const DIFFICULTIES = ["Easy", "Medium", "Hard", "Expert"] as const;
 
-export type RecipeDifficulty = (typeof DIFFICULTIES)[number];
+export function isDifficulty(value: string): boolean {
+  return DIFFICULTIES.some((difficulty) => difficulty === value);
+}

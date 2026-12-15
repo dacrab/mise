@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Avatar } from "@/components/ui/Primitives";
 import { RecipeCard, RecipeGridSkeleton } from "@/components/ui/RecipeCard";
 import { RouteError } from "@/components/ui/RouteError";
+import { ensureConvexQuery } from "@/lib/query";
 import { pageHead } from "@/lib/route";
 
 function ChefSkeleton() {
@@ -31,7 +32,7 @@ function ChefSkeleton() {
 
 export const Route = createFileRoute("/chef/$username")({
   loader: ({ params, context: { queryClient } }) =>
-    queryClient.ensureQueryData(convexQuery(api.users.getByUsername, { username: params.username })),
+    ensureConvexQuery(queryClient, api.users.getByUsername, { username: params.username }),
   component: ChefPage,
   pendingComponent: ChefSkeleton,
   errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} />,

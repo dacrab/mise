@@ -1,4 +1,3 @@
-import { convexQuery } from "@convex-dev/react-query";
 import { ArrowRightIcon, BookOpenIcon, MagnifyingGlassIcon } from "@heroicons/react/24/outline";
 import { useQueries } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -10,18 +9,19 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Primitives";
 import { FeaturedRecipeCard, RecipeCard, RecipeGridSkeleton } from "@/components/ui/RecipeCard";
 import { CATEGORIES, type Category, FEED_PAGE_SIZE } from "@/lib/constants";
+import { convexQueryOptions } from "@/lib/query";
 import type { RecipeCardData } from "@/lib/recipe";
 import { cn } from "@/lib/utils";
 
-export function HomePage({ q, category }: { q?: string; category?: Category }) {
+export function HomePage({ q, category }: { q?: string | undefined; category?: Category | undefined }) {
   const [cursors, setCursors] = useState<Array<string | null>>([null]);
 
   const queries = useQueries({
     queries: cursors.map((cursor) =>
-      convexQuery(api.recipes.list, {
+      convexQueryOptions(api.recipes.list, {
         paginationOpts: { numItems: FEED_PAGE_SIZE, cursor },
-        search: q || undefined,
-        category,
+        ...(q ? { search: q } : {}),
+        ...(category ? { category } : {}),
       }),
     ),
   });
@@ -72,7 +72,7 @@ export function HomePage({ q, category }: { q?: string; category?: Category }) {
   );
 }
 
-function HomeHero({ featured }: { featured?: RecipeCardData }) {
+function HomeHero({ featured }: { featured?: RecipeCardData | undefined }) {
   return (
     <section className="container-page pt-12 pb-14 md:pt-20 md:pb-20">
       <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16">
@@ -153,13 +153,15 @@ function EmptyFeed({ hasFilters }: { hasFilters: boolean }) {
           : "Be the first to share something worth cooking."
       }
     >
-      <Link
-        to={hasFilters ? "/" : "/dashboard/create"}
-        search={hasFilters ? {} : undefined}
-        className={hasFilters ? "btn-secondary" : "btn-primary"}
-      >
-        {hasFilters ? "Clear filters" : "Share a recipe"}
-      </Link>
+      {hasFilters ? (
+        <Link to="/" search={{}} className="btn-secondary">
+          Clear filters
+        </Link>
+      ) : (
+        <Link to="/dashboard/create" className="btn-primary">
+          Share a recipe
+        </Link>
+      )}
     </EmptyState>
   );
 }
@@ -198,7 +200,7 @@ function RecipeList({
   );
 }
 
-function RecipeFilters({ q, category }: { q?: string; category?: Category }) {
+function RecipeFilters({ q, category }: { q?: string | undefined; category?: Category | undefined }) {
   const navigate = useNavigate();
 
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {

@@ -8,6 +8,8 @@ import { z } from "zod";
 import { FieldError, TextField } from "@/components/ui/Field";
 import { Spinner } from "@/components/ui/Primitives";
 import { useToast } from "@/components/ui/Toast";
+import { mapAuthError } from "@/lib/auth-errors";
+import { MAX_NAME_LENGTH } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 const MIN_PASSWORD_LENGTH = 8;
@@ -37,7 +39,11 @@ const loginSchema = z.object({
 
 const signupSchema = z
   .object({
-    name: z.string().trim().min(1, "Enter your name").max(80, "Name must be under 80 characters"),
+    name: z
+      .string()
+      .trim()
+      .min(1, "Enter your name")
+      .max(MAX_NAME_LENGTH, `Name must be under ${MAX_NAME_LENGTH} characters`),
     email: z.email("Enter a valid email address"),
     password: z.string().min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters`),
     confirmPassword: z.string(),
@@ -84,20 +90,6 @@ const RESET_PASSWORD_ERRORS: Record<string, string> = {
   default: "Could not reset password. Please try again.",
 };
 
-function errorCode(error: unknown): string | undefined {
-  const { errors, code } = (error ?? {}) as { errors?: { code?: string }[]; code?: string };
-  return errors?.find((entry) => entry?.code)?.code ?? code;
-}
-
-function mapAuthError(messages: Record<string, string>, error: unknown): string {
-  const code = errorCode(error);
-  if (code && messages[code]) return messages[code];
-
-  const message = error instanceof Error ? error.message : "";
-  const match = Object.entries(messages).find(([key]) => key !== "default" && message.includes(key));
-  return match?.[1] ?? messages["default"] ?? "An error occurred";
-}
-
 function PasswordField({
   id,
   label,
@@ -107,8 +99,8 @@ function PasswordField({
 }: Omit<React.ComponentPropsWithRef<"input">, "type"> & {
   id: string;
   label: string;
-  error?: string;
-  strength?: number;
+  error?: string | undefined;
+  strength?: number | undefined;
 }) {
   const [show, setShow] = useState(false);
   const errorId = `${id}-error`;

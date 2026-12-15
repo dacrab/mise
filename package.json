@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "doppler run -- vite dev",
     "build": "vite build",
-    "lint": "biome check .",
-    "lint:fix": "biome check . --write",
+    "lint": "biome check --error-on-warnings .",
+    "lint:fix": "biome check --error-on-warnings . --write",
     "typecheck": "tsc --noEmit",
     "typecheck:convex": "tsc --noEmit -p convex/tsconfig.json",
     "test": "vitest run",

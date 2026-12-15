@@ -5,7 +5,7 @@ export function pageHead(
   title: string,
   description: string,
   path = "/",
-  options?: { image?: string | null; type?: string },
+  options?: { image?: string | null | undefined; type?: string | undefined },
 ) {
   const url = new URL(path, SITE_URL).toString();
   const fullTitle = `${title}${APP_TITLE_SUFFIX}`;

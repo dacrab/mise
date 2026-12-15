@@ -10,7 +10,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
 import type { Id } from "convex/_generated/dataModel";
 import { USERNAME_PATTERN, USERNAME_RULE } from "convex/lib/account";
-import { MAX_IMAGE_BYTES_LABEL } from "convex/lib/limits";
+import { MAX_BIO_LENGTH, MAX_IMAGE_BYTES_LABEL, MAX_NAME_LENGTH } from "convex/lib/limits";
 import { useAction, useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useRef, useState } from "react";
@@ -97,11 +97,13 @@ function ProfileSettings({ viewer: user }: { viewer: Viewer }) {
 
     setSaving(true);
     try {
+      const trimmedUsername = username.trim();
+      const trimmedBio = bio.trim();
       await updateProfile({
         name: name.trim(),
-        username: username.trim() || undefined,
-        bio: bio.trim() || undefined,
-        profileImage: newProfileImage ?? undefined,
+        ...(trimmedUsername ? { username: trimmedUsername } : {}),
+        ...(trimmedBio ? { bio: trimmedBio } : {}),
+        ...(newProfileImage ? { profileImage: newProfileImage } : {}),
       });
       setNewProfileImage(null);
       setPreviewUrl(null);
@@ -200,7 +202,7 @@ function ProfileSettings({ viewer: user }: { viewer: Viewer }) {
                   type="text"
                   className="input"
                   value={name}
-                  maxLength={80}
+                  maxLength={MAX_NAME_LENGTH}
                   placeholder="Your name"
                   onChange={(event) => setName(event.target.value)}
                 />
@@ -240,11 +242,13 @@ function ProfileSettings({ viewer: user }: { viewer: Viewer }) {
                   className="textarea"
                   value={bio}
                   placeholder="A few words about yourself…"
-                  maxLength={160}
+                  maxLength={MAX_BIO_LENGTH}
                   rows={3}
                   onChange={(event) => setBio(event.target.value)}
                 />
-                <p className="hint text-right tabular-nums">{bio.length}/160</p>
+                <p className="hint text-right tabular-nums">
+                  {bio.length}/{MAX_BIO_LENGTH}
+                </p>
               </div>
             </div>
           </section>

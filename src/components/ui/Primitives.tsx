@@ -12,10 +12,10 @@ export function Avatar({
   size = "md",
   className,
 }: {
-  src?: string | null;
-  name?: string | null;
-  size?: keyof typeof AVATAR_SIZES;
-  className?: string;
+  src?: string | null | undefined;
+  name?: string | null | undefined;
+  size?: keyof typeof AVATAR_SIZES | undefined;
+  className?: string | undefined;
 }) {
   const initials = (name ?? "?")
     .split(" ")
@@ -38,7 +38,7 @@ export function Avatar({
   );
 }
 
-export function Spinner({ className }: { className?: string }) {
+export function Spinner({ className }: { className?: string | undefined }) {
   return (
     <svg
       className={cn("size-5 animate-spin", className)}
@@ -54,7 +54,7 @@ export function Spinner({ className }: { className?: string }) {
   );
 }
 
-export function LoadingState({ fullScreen = false }: { fullScreen?: boolean }) {
+export function LoadingState({ fullScreen = false }: { fullScreen?: boolean | undefined }) {
   return (
     <div className={cn("flex items-center justify-center", fullScreen ? "min-h-svh" : "min-h-[50vh]")}>
       <Spinner className="size-6 text-accent" />
@@ -63,7 +63,15 @@ export function LoadingState({ fullScreen = false }: { fullScreen?: boolean }) {
   );
 }
 
-export function ProgressBar({ value, label, className }: { value: number; label?: string; className?: string }) {
+export function ProgressBar({
+  value,
+  label,
+  className,
+}: {
+  value: number;
+  label?: string | undefined;
+  className?: string | undefined;
+}) {
   const percentage = Math.min(100, Math.max(0, value));
   return (
     <div className={cn("space-y-1.5", className)}>

@@ -34,6 +34,21 @@ function trackUpload(file: File, onProgress: (percent: number) => void): Readabl
   });
 }
 
+async function uploadFile(file: File, url: string, controller: AbortController, onProgress: (percent: number) => void) {
+  const init: RequestInit & { duplex: "half" } = {
+    method: "POST",
+    headers: { "Content-Type": file.type },
+    body: trackUpload(file, onProgress),
+    signal: controller.signal,
+    duplex: "half",
+  };
+  const response = await fetch(url, init);
+  if (!response.ok) throw new Error(`Upload failed: ${response.status}`);
+
+  const { storageId } = uploadResponseSchema.parse(await response.json());
+  return { storageId, previewUrl: URL.createObjectURL(file) };
+}
+
 export function useFileUpload(
   getUploadUrl: () => Promise<string>,
   options: {
@@ -63,26 +78,15 @@ export function useFileUpload(
 
     try {
       const url = await getUploadUrl();
-      const init: RequestInit & { duplex: "half" } = {
-        method: "POST",
-        headers: { "Content-Type": file.type },
-        body: trackUpload(file, setProgress),
-        signal: controller.signal,
-        duplex: "half",
-      };
-      const response = await fetch(url, init);
-      if (!response.ok) throw new Error(`Upload failed: ${response.status}`);
-
-      const { storageId } = uploadResponseSchema.parse(await response.json());
+      const { storageId, previewUrl } = await uploadFile(file, url, controller, setProgress);
       setProgress(100);
-      const previewUrl = URL.createObjectURL(file);
       options.onSuccess(storageId as Id<"_storage">, previewUrl);
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
       setProgress(0);
       options.onError(error instanceof Error ? error : new Error(String(error)));
     } finally {
-      setUploading(false);
+      if (abortRef.current === controller) setUploading(false);
     }
   };
 

@@ -1,9 +1,9 @@
-import { convexQuery } from "@convex-dev/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
 import { z } from "zod";
 import { HomePage } from "@/components/home/HomePage";
 import { CATEGORIES, FEED_PAGE_SIZE } from "@/lib/constants";
+import { ensureConvexQuery } from "@/lib/query";
 import { pageHead } from "@/lib/route";
 
 const searchSchema = z.object({
@@ -15,13 +15,11 @@ export const Route = createFileRoute("/")({
   validateSearch: searchSchema,
   loaderDeps: ({ search }) => ({ q: search.q, category: search.category }),
   loader: async ({ context: { queryClient }, deps }) => {
-    await queryClient.ensureQueryData(
-      convexQuery(api.recipes.list, {
-        paginationOpts: { numItems: FEED_PAGE_SIZE, cursor: null },
-        search: deps.q || undefined,
-        category: deps.category,
-      }),
-    );
+    await ensureConvexQuery(queryClient, api.recipes.list, {
+      paginationOpts: { numItems: FEED_PAGE_SIZE, cursor: null },
+      ...(deps.q ? { search: deps.q } : {}),
+      ...(deps.category ? { category: deps.category } : {}),
+    });
   },
   component: HomeRoute,
   head: () =>

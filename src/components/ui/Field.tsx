@@ -1,7 +1,6 @@
-import type { FieldError as RHFFieldError } from "react-hook-form";
 import { cn } from "@/lib/utils";
 
-export function FieldError({ id, error }: { id: string; error?: RHFFieldError | { message?: string } }) {
+export function FieldError({ id, error }: { id: string; error?: { message?: string } | undefined }) {
   if (!error?.message) return null;
   return (
     <p id={id} className="field-error" role="alert">
@@ -20,8 +19,8 @@ export function TextField({
 }: React.ComponentPropsWithRef<"input"> & {
   id: string;
   label: string;
-  error?: string;
-  labelClassName?: string;
+  error?: string | undefined;
+  labelClassName?: string | undefined;
 }) {
   const errorId = `${id}-error`;
 

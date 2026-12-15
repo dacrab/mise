@@ -4,6 +4,7 @@ import { createFileRoute, Navigate, redirect } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
 import type { Id } from "convex/_generated/dataModel";
 import { RecipeEditor } from "@/components/recipe/RecipeEditor";
+import { ensureConvexQuery } from "@/lib/query";
 import { pageHead } from "@/lib/route";
 
 const RECIPE_ID_PATTERN = /^[A-Za-z0-9_-]{22,32}$/;
@@ -15,7 +16,7 @@ function isRecipeId(id: string): id is Id<"recipes"> {
 export const Route = createFileRoute("/_authed/dashboard/edit/$id")({
   loader: async ({ params, context: { queryClient } }) => {
     if (!isRecipeId(params.id)) throw redirect({ to: "/dashboard", replace: true });
-    const recipe = await queryClient.ensureQueryData(convexQuery(api.recipes.getById, { id: params.id }));
+    const recipe = await ensureConvexQuery(queryClient, api.recipes.getById, { id: params.id });
     if (!recipe) throw redirect({ to: "/dashboard", replace: true });
   },
   head: ({ params }) =>

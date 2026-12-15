@@ -86,18 +86,20 @@ function editorDefaults(initialData?: RecipeSummary): RecipeFormData {
 }
 
 function buildPayload(data: RecipeFormData, coverImage: Id<"_storage"> | null, ingredients: string[], steps: string[]) {
+  const description = data.description.trim();
+  const videoUrl = data.videoUrl.trim();
   return {
     title: data.title.trim(),
-    description: data.description.trim() || undefined,
     category: data.category,
-    prepTime: data.prepTime ? Number(data.prepTime) : undefined,
-    cookTime: data.cookTime ? Number(data.cookTime) : undefined,
-    servings: data.servings ? Number(data.servings) : undefined,
-    difficulty: data.difficulty || undefined,
     ingredients,
     steps,
-    coverImage: coverImage ?? undefined,
-    videoUrl: data.videoUrl.trim() || undefined,
+    ...(description ? { description } : {}),
+    ...(data.prepTime ? { prepTime: Number(data.prepTime) } : {}),
+    ...(data.cookTime ? { cookTime: Number(data.cookTime) } : {}),
+    ...(data.servings ? { servings: Number(data.servings) } : {}),
+    ...(data.difficulty ? { difficulty: data.difficulty } : {}),
+    ...(coverImage ? { coverImage } : {}),
+    ...(videoUrl ? { videoUrl } : {}),
   };
 }
 
@@ -318,7 +320,7 @@ function AutosaveWatcher({
   lastSavedPayloadRef,
   onSaved,
 }: {
-  initialData?: RecipeSummary;
+  initialData?: RecipeSummary | undefined;
   coverImage: Id<"_storage"> | null;
   lastSavedPayloadRef: React.RefObject<string | null>;
   onSaved: () => void;
@@ -377,7 +379,7 @@ function AutosaveWatcher({
   return null;
 }
 
-export function RecipeEditor({ initialData }: { initialData?: RecipeSummary }) {
+export function RecipeEditor({ initialData }: { initialData?: RecipeSummary | undefined }) {
   const isEditing = initialData !== undefined;
   const toast = useToast();
   const { isLoading: isAuthLoading } = useConvexAuth();

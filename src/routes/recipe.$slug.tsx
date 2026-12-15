@@ -12,13 +12,14 @@ import { Avatar, LoadingState } from "@/components/ui/Primitives";
 import { RouteError } from "@/components/ui/RouteError";
 import { useToast } from "@/components/ui/Toast";
 import { MAX_SERVINGS, MIN_SERVINGS } from "@/lib/constants";
+import { ensureConvexQuery } from "@/lib/query";
 import { recipeStats } from "@/lib/recipe";
 import { pageHead } from "@/lib/route";
 import { formatDate, scaleIngredient } from "@/lib/utils";
 
 export const Route = createFileRoute("/recipe/$slug")({
   loader: ({ params, context: { queryClient } }) =>
-    queryClient.ensureQueryData(convexQuery(api.recipes.getBySlug, { slug: params.slug })),
+    ensureConvexQuery(queryClient, api.recipes.getBySlug, { slug: params.slug }),
   component: RecipePage,
   pendingComponent: LoadingState,
   errorComponent: ({ error, reset }) => <RouteError error={error} reset={reset} />,
@@ -250,7 +251,11 @@ function RecipePage() {
               <div className="card sticky top-24 p-6">
                 <h2 className="text-xl font-medium">Ingredients</h2>
                 <div className="mt-5">
-                  <IngredientScaler ingredients={recipe.ingredients} defaultServings={recipe.servings ?? 4} />
+                  <IngredientScaler
+                    key={recipe._id}
+                    ingredients={recipe.ingredients}
+                    defaultServings={recipe.servings ?? 4}
+                  />
                 </div>
               </div>
             </aside>
