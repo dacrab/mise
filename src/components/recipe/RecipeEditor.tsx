@@ -3,6 +3,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
 import type { Id } from "convex/_generated/dataModel";
+import { DIFFICULTIES, RECIPE_CATEGORIES } from "convex/lib/categories";
+import { MAX_MINUTES, MAX_SERVINGS, MAX_TITLE_LENGTH, MIN_MINUTES, MIN_SERVINGS } from "convex/lib/limits";
 import { useConvexAuth, useMutation } from "convex/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Controller, FormProvider, useFieldArray, useForm, useFormContext, useWatch } from "react-hook-form";
@@ -12,15 +14,6 @@ import { LoadingState, ProgressBar } from "@/components/ui/Primitives";
 import { Select } from "@/components/ui/Select";
 import { useToast } from "@/components/ui/Toast";
 import { useFileUpload } from "@/hooks/useFileUpload";
-import {
-  CATEGORIES,
-  DIFFICULTIES,
-  MAX_MINUTES,
-  MAX_SERVINGS,
-  MAX_TITLE_LENGTH,
-  MIN_MINUTES,
-  MIN_SERVINGS,
-} from "@/lib/constants";
 import type { RecipeSummary } from "@/lib/recipe";
 import { cn, getErrorMessage } from "@/lib/utils";
 
@@ -39,7 +32,7 @@ const recipeSchema = z.object({
     .min(1, "Please add a title")
     .max(MAX_TITLE_LENGTH, `Title must be under ${MAX_TITLE_LENGTH} characters`),
   description: z.string(),
-  category: z.enum(CATEGORIES),
+  category: z.enum(RECIPE_CATEGORIES),
   difficulty: z.enum(DIFFICULTIES).or(z.literal("")),
   prepTime: numericString(
     MIN_MINUTES,
@@ -128,7 +121,7 @@ function EditorSidebar() {
                     id="recipe-category"
                     value={field.value}
                     onChange={field.onChange}
-                    options={CATEGORIES.map((category) => ({ label: category, value: category }))}
+                    options={RECIPE_CATEGORIES.map((category) => ({ label: category, value: category }))}
                   />
                 )}
               />

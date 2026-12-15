@@ -2,6 +2,7 @@ import { useSignIn, useSignUp } from "@clerk/tanstack-react-start";
 import { ArrowLeftIcon, EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useRouter } from "@tanstack/react-router";
+import { MAX_NAME_LENGTH } from "convex/lib/limits";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -9,7 +10,6 @@ import { FieldError, TextField } from "@/components/ui/Field";
 import { Spinner } from "@/components/ui/Primitives";
 import { useToast } from "@/components/ui/Toast";
 import { mapAuthError } from "@/lib/auth-errors";
-import { MAX_NAME_LENGTH } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 const MIN_PASSWORD_LENGTH = 8;

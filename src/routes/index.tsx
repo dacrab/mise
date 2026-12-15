@@ -1,14 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
+import { RECIPE_CATEGORIES } from "convex/lib/categories";
 import { z } from "zod";
 import { HomePage } from "@/components/home/HomePage";
-import { CATEGORIES, FEED_PAGE_SIZE } from "@/lib/constants";
+import { FEED_PAGE_SIZE } from "@/lib/constants";
 import { ensureConvexQuery } from "@/lib/query";
 import { pageHead } from "@/lib/route";
 
 const searchSchema = z.object({
   q: z.string().trim().optional().catch(undefined),
-  category: z.enum(CATEGORIES).optional().catch(undefined),
+  category: z.enum(RECIPE_CATEGORIES).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/")({

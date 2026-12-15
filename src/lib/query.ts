@@ -8,16 +8,11 @@ type ConvexQueryOptions<F extends FunctionReference<"query">> = {
   staleTime: number;
 };
 
-// TanStack Query's optional prop types include undefined; rebuild the options with a non-optional staleTime.
 export function convexQueryOptions<F extends FunctionReference<"query">>(
   func: F,
   args: FunctionArgs<F>,
 ): ConvexQueryOptions<F> {
-  const { queryKey, staleTime } = convexQuery(func, args);
-  return {
-    queryKey,
-    staleTime: typeof staleTime === "number" ? staleTime : Infinity,
-  };
+  return { queryKey: convexQuery(func, args).queryKey, staleTime: Infinity };
 }
 
 export function ensureConvexQuery<F extends FunctionReference<"query">>(

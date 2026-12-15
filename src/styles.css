@@ -1,8 +1,5 @@
 @import "tailwindcss";
 
-/* ── Design tokens ───────────────────────────────────────────────────────
-   Semantic colors resolve from runtime CSS variables, so components never
-   need `dark:` variants. Change the theme here, not in every component. */
 :root {
   color-scheme: light;
 
@@ -129,7 +126,6 @@
     @apply text-[11px] font-medium uppercase tracking-[0.18em] text-muted;
   }
 
-  /* ── Buttons ── */
   .btn,
   .btn-primary,
   .btn-secondary,
@@ -166,12 +162,10 @@
     @apply inline-flex size-9 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-surface-2 hover:text-ink;
   }
 
-  /* ── Surfaces ── */
   .card {
     @apply rounded-2xl border border-line bg-surface;
   }
 
-  /* ── Forms ── */
   .input,
   .textarea {
     @apply w-full rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15;
@@ -193,7 +187,6 @@
     @apply mt-1.5 text-xs text-clay;
   }
 
-  /* ── Badges & chips ── */
   .badge {
     @apply inline-flex items-center rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-ink-soft;
   }
@@ -214,7 +207,6 @@
     @apply border-ink bg-ink text-canvas hover:bg-ink hover:text-canvas;
   }
 
-  /* ── Links & menus ── */
   .link {
     @apply text-accent underline-offset-4 hover:underline;
   }
@@ -227,7 +219,6 @@
     @apply flex cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-sm text-ink outline-none data-[highlighted]:bg-surface-2;
   }
 
-  /* ── Recipe detail ── */
   .step-number {
     @apply flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-medium text-canvas;
   }
@@ -240,7 +231,6 @@
     @apply grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3;
   }
 
-  /* ── Long-form content ── */
   .prose-editorial {
     @apply text-ink-soft;
   }
@@ -274,7 +264,6 @@
   }
 }
 
-/* ── Motion ─────────────────────────────────────────────────────────────── */
 @keyframes scale-in {
   from {
     opacity: 0;

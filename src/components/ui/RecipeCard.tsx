@@ -26,7 +26,9 @@ export const RecipeCard = memo(function RecipeCard({
               className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
             />
           ) : (
-            <RecipePlaceholder />
+            <div className="flex size-full items-center justify-center text-line-strong">
+              <PhotoIcon className="size-10" aria-hidden="true" />
+            </div>
           )}
         </div>
         <div className="mt-4">
@@ -115,14 +117,6 @@ export function RecipeGridSkeleton() {
           </div>
         </div>
       ))}
-    </div>
-  );
-}
-
-function RecipePlaceholder() {
-  return (
-    <div className="flex size-full items-center justify-center text-line-strong">
-      <PhotoIcon className="size-10" aria-hidden="true" />
     </div>
   );
 }

@@ -279,7 +279,16 @@ function ProfileSettings({ viewer: user }: { viewer: Viewer }) {
 
           <section className="card p-6">
             <h2 className="eyebrow">Your kitchen</h2>
-            <KitchenStats recipeCount={myRecipes?.length ?? 0} savedCount={bookmarks?.length ?? 0} />
+            <dl className="mt-4 grid grid-cols-2 gap-4">
+              <div>
+                <dd className="font-display text-2xl font-medium text-ink">{myRecipes?.length ?? 0}</dd>
+                <dt className="text-xs text-muted">Recipes</dt>
+              </div>
+              <div>
+                <dd className="font-display text-2xl font-medium text-ink">{bookmarks?.length ?? 0}</dd>
+                <dt className="text-xs text-muted">Saved</dt>
+              </div>
+            </dl>
           </section>
         </aside>
       </div>
@@ -291,24 +300,6 @@ function ProfileSettings({ viewer: user }: { viewer: Viewer }) {
         onConfirm={() => void handleDeleteAccount()}
       />
     </div>
-  );
-}
-
-function KitchenStats({ recipeCount, savedCount }: { recipeCount: number; savedCount: number }) {
-  const stats = [
-    { label: "Recipes", value: recipeCount },
-    { label: "Saved", value: savedCount },
-  ];
-
-  return (
-    <dl className="mt-4 grid grid-cols-2 gap-4">
-      {stats.map((stat) => (
-        <div key={stat.label}>
-          <dd className="font-display text-2xl font-medium text-ink">{stat.value}</dd>
-          <dt className="text-xs text-muted">{stat.label}</dt>
-        </div>
-      ))}
-    </dl>
   );
 }
 

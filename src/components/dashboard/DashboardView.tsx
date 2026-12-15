@@ -44,9 +44,7 @@ function RecipeRow({
           </h2>
           {recipe.status === "draft" && <span className="badge badge-clay">Draft</span>}
         </div>
-        <p className="mt-1 text-xs text-muted">
-          {recipe.updatedAt ? `Updated ${formatShortDate(recipe.updatedAt)}` : "Not updated yet"}
-        </p>
+        <p className="mt-1 text-xs text-muted">Updated {formatShortDate(recipe.updatedAt)}</p>
       </div>
 
       {showActions && (

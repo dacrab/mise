@@ -121,7 +121,7 @@ export const listSlugs = query({
       .withIndex("by_status_publishedAt", (q) => q.eq("status", "published"))
       .order("desc")
       .take(SITEMAP_SLUG_LIMIT);
-    return recipes.map((r) => ({ slug: r.slug, updatedAt: r.updatedAt ?? r.publishedAt ?? r._creationTime }));
+    return recipes.map((r) => ({ slug: r.slug, updatedAt: r.updatedAt }));
   },
 });
 

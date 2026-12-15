@@ -1,6 +1,6 @@
 import { convexQuery } from "@convex-dev/react-query";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Navigate, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
 import type { Id } from "convex/_generated/dataModel";
 import { RecipeEditor } from "@/components/recipe/RecipeEditor";
@@ -21,12 +21,7 @@ export const Route = createFileRoute("/_authed/dashboard/edit/$id")({
 
 function EditRecipePage() {
   const { id } = Route.useParams();
-  if (!isRecipeId(id)) return <Navigate to="/dashboard" replace />;
-  return <EditRecipeForm id={id} />;
-}
-
-function EditRecipeForm({ id }: { id: Id<"recipes"> }) {
-  const { data: recipe } = useSuspenseQuery(convexQuery(api.recipes.getById, { id }));
+  const { data: recipe } = useSuspenseQuery(convexQuery(api.recipes.getById, { id: id as Id<"recipes"> }));
   if (!recipe) return null;
   return <RecipeEditor initialData={recipe} />;
 }

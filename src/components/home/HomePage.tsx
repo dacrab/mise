@@ -2,18 +2,19 @@ import { ArrowRightIcon, BookOpenIcon, MagnifyingGlassIcon } from "@heroicons/re
 import { useQueries } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { api } from "convex/_generated/api";
+import { RECIPE_CATEGORIES, type RecipeCategory } from "convex/lib/categories";
 import { useState } from "react";
 import { PageLayout } from "@/components/layout/PageLayout";
 import { EditorialPanel } from "@/components/ui/EditorialPanel";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Spinner } from "@/components/ui/Primitives";
 import { FeaturedRecipeCard, RecipeCard, RecipeGridSkeleton } from "@/components/ui/RecipeCard";
-import { CATEGORIES, type Category, FEED_PAGE_SIZE } from "@/lib/constants";
+import { FEED_PAGE_SIZE } from "@/lib/constants";
 import { convexQueryOptions } from "@/lib/query";
 import type { RecipeCardData } from "@/lib/recipe";
 import { cn } from "@/lib/utils";
 
-export function HomePage({ q, category }: { q?: string | undefined; category?: Category | undefined }) {
+export function HomePage({ q, category }: { q?: string | undefined; category?: RecipeCategory | undefined }) {
   const [cursors, setCursors] = useState<Array<string | null>>([null]);
 
   const queries = useQueries({
@@ -200,7 +201,7 @@ function RecipeList({
   );
 }
 
-function RecipeFilters({ q, category }: { q?: string | undefined; category?: Category | undefined }) {
+function RecipeFilters({ q, category }: { q?: string | undefined; category?: RecipeCategory | undefined }) {
   const navigate = useNavigate();
 
   const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
@@ -238,7 +239,7 @@ function RecipeFilters({ q, category }: { q?: string | undefined; category?: Cat
         >
           All
         </Link>
-        {CATEGORIES.map((item) => (
+        {RECIPE_CATEGORIES.map((item) => (
           <Link
             key={item}
             to="/"

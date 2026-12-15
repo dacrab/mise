@@ -45,21 +45,16 @@ export const recipeWithCover = v.object({
   coverImageUrl: v.union(v.string(), v.null()),
 });
 
-const {
-  ingredients: _ingredients,
-  steps: _steps,
-  videoUrl: _videoUrl,
-  servings: _servings,
-  prepTime: _prepTime,
-  cookTime: _cookTime,
-  difficulty: _difficulty,
-  publishedAt: _publishedAt,
-  userId: _userId,
-  ...cardDocFields
-} = recipeDocFields;
-
 export const recipeCard = v.object({
-  ...cardDocFields,
+  _id: v.id("recipes"),
+  _creationTime: v.number(),
+  slug: v.string(),
+  updatedAt: v.number(),
+  title: v.string(),
+  description: v.optional(v.string()),
+  category,
+  coverImage: v.optional(v.id("_storage")),
+  status,
   coverImageUrl: v.union(v.string(), v.null()),
 });
 
