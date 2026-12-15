@@ -11,3 +11,7 @@ export const MIN_MINUTES = 0;
 export const MAX_MINUTES = 24 * 60;
 export const MIN_SERVINGS = 1;
 export const MAX_SERVINGS = 100;
+
+export const RATE_LIMIT_ACTIONS = ["recipe:create", "recipe:update", "bookmark:toggle", "upload:generate"] as const;
+
+export type RateLimitAction = (typeof RATE_LIMIT_ACTIONS)[number];

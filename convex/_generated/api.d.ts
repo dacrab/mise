@@ -13,6 +13,7 @@ import type * as http from "../http.js";
 import type * as lib_account from "../lib/account.js";
 import type * as lib_auth from "../lib/auth.js";
 import type * as lib_categories from "../lib/categories.js";
+import type * as lib_env from "../lib/env.js";
 import type * as lib_limits from "../lib/limits.js";
 import type * as lib_media from "../lib/media.js";
 import type * as lib_rateLimit from "../lib/rateLimit.js";
@@ -33,6 +34,7 @@ declare const fullApi: ApiFromModules<{
   "lib/account": typeof lib_account;
   "lib/auth": typeof lib_auth;
   "lib/categories": typeof lib_categories;
+  "lib/env": typeof lib_env;
   "lib/limits": typeof lib_limits;
   "lib/media": typeof lib_media;
   "lib/rateLimit": typeof lib_rateLimit;

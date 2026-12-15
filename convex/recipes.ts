@@ -5,7 +5,6 @@ import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { mutation, query } from "./_generated/server";
 import { getCurrentUser, requireUser } from "./lib/auth";
 import type { RecipeCategory } from "./lib/categories";
-import { DIFFICULTIES, isDifficulty } from "./lib/categories";
 import { MAX_MINUTES, MAX_SERVINGS, MAX_TITLE_LENGTH, MIN_MINUTES, MIN_SERVINGS } from "./lib/limits";
 import { assertImageUpload, storageUrl } from "./lib/media";
 import { checkRateLimit } from "./lib/rateLimit";
@@ -66,7 +65,7 @@ function toCard(recipe: Doc<"recipes">) {
     status: recipe.status,
     ...(recipe.description !== undefined ? { description: recipe.description } : {}),
     ...(recipe.coverImage !== undefined ? { coverImage: recipe.coverImage } : {}),
-    ...(recipe.updatedAt !== undefined ? { updatedAt: recipe.updatedAt } : {}),
+    updatedAt: recipe.updatedAt,
   };
 }
 
@@ -185,7 +184,7 @@ export const myBookmarks = query({
     if (!user) return [];
     const bookmarks = await ctx.db
       .query("bookmarks")
-      .withIndex("by_user_recipe", (q) => q.eq("userId", user._id))
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
       .order("desc")
       .take(MAX_BOOKMARKS_PER_QUERY);
     const recipes = (await Promise.all(bookmarks.map((b) => ctx.db.get(b.recipeId)))).filter(
@@ -218,9 +217,6 @@ async function validateRecipeArgs(ctx: MutationCtx, args: RecipeArgs) {
 
   if (args.title.length > MAX_TITLE_LENGTH) {
     throw new ConvexError(`Title must be under ${MAX_TITLE_LENGTH} characters`);
-  }
-  if (args.difficulty !== undefined && !isDifficulty(args.difficulty)) {
-    throw new ConvexError(`Difficulty must be one of: ${DIFFICULTIES.join(", ")}`);
   }
   const outOfRange = (value: number | undefined, min: number, max: number) =>
     value !== undefined && (value < min || value > max);

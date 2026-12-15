@@ -2,7 +2,6 @@ import { ConvexError } from "convex/values";
 import { describe, expect, it, vi } from "vitest";
 import type { Doc } from "../../convex/_generated/dataModel";
 import type { MutationCtx } from "../../convex/_generated/server";
-import { isDifficulty } from "../../convex/lib/categories";
 import { assertPublishable, assertVideoUrl, buildSearchText, deleteRecipeCascade } from "../../convex/lib/recipes";
 
 describe("buildSearchText", () => {
@@ -49,15 +48,6 @@ describe("assertPublishable", () => {
     expect(() => assertPublishable({ ...base, title: "  " })).toThrow(ConvexError);
     expect(() => assertPublishable({ ...base, ingredients: [" "] })).toThrow(ConvexError);
     expect(() => assertPublishable({ ...base, steps: [] })).toThrow(ConvexError);
-  });
-});
-
-describe("isDifficulty", () => {
-  it("only accepts known difficulty values", () => {
-    expect(isDifficulty("Easy")).toBe(true);
-    expect(isDifficulty("Expert")).toBe(true);
-    expect(isDifficulty("Impossible")).toBe(false);
-    expect(isDifficulty("easy")).toBe(false);
   });
 });
 

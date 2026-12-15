@@ -1,6 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
-import { recipeFields, userFields } from "./lib/validators";
+import { rateLimitFields, recipeFields, userFields } from "./lib/validators";
 
 export default defineSchema({
   users: defineTable(userFields).index("by_clerkId", ["clerkId"]).index("by_username", ["username"]),
@@ -18,10 +18,8 @@ export default defineSchema({
     userId: v.id("users"),
   })
     .index("by_recipe", ["recipeId"])
+    .index("by_user", ["userId"])
     .index("by_user_recipe", ["userId", "recipeId"]),
 
-  rateLimits: defineTable({
-    userId: v.id("users"),
-    action: v.string(),
-  }).index("by_user_action", ["userId", "action"]),
+  rateLimits: defineTable(rateLimitFields).index("by_user_action", ["userId", "action"]),
 });

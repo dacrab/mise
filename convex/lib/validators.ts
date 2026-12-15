@@ -1,9 +1,12 @@
 import { paginationResultValidator } from "convex/server";
 import { v } from "convex/values";
-import { RECIPE_CATEGORIES } from "./categories";
+import { DIFFICULTIES, RECIPE_CATEGORIES } from "./categories";
+import { RATE_LIMIT_ACTIONS } from "./limits";
 
 const category = v.union(...RECIPE_CATEGORIES.map((name) => v.literal(name)));
 const status = v.union(v.literal("draft"), v.literal("published"));
+const difficulty = v.union(...DIFFICULTIES.map((name) => v.literal(name)));
+const rateLimitAction = v.union(...RATE_LIMIT_ACTIONS.map((name) => v.literal(name)));
 
 export const recipeInputFields = {
   title: v.string(),
@@ -17,13 +20,13 @@ export const recipeInputFields = {
   servings: v.optional(v.number()),
   prepTime: v.optional(v.number()),
   cookTime: v.optional(v.number()),
-  difficulty: v.optional(v.string()),
+  difficulty: v.optional(difficulty),
 };
 
 export const recipeFields = {
   slug: v.string(),
   userId: v.id("users"),
-  updatedAt: v.optional(v.number()),
+  updatedAt: v.number(),
   publishedAt: v.optional(v.number()),
   searchText: v.string(),
   ...recipeInputFields,
@@ -106,3 +109,8 @@ export const slugEntry = v.object({
   slug: v.string(),
   updatedAt: v.number(),
 });
+
+export const rateLimitFields = {
+  userId: v.id("users"),
+  action: rateLimitAction,
+};

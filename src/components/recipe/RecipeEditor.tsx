@@ -40,7 +40,7 @@ const recipeSchema = z.object({
     .max(MAX_TITLE_LENGTH, `Title must be under ${MAX_TITLE_LENGTH} characters`),
   description: z.string(),
   category: z.enum(CATEGORIES),
-  difficulty: z.string(),
+  difficulty: z.enum(DIFFICULTIES).or(z.literal("")),
   prepTime: numericString(
     MIN_MINUTES,
     MAX_MINUTES,

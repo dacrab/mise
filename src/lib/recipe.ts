@@ -9,7 +9,7 @@ type RecipeTiming = {
   prepTime?: number | null;
   cookTime?: number | null;
   servings?: number | null;
-  difficulty?: string | null;
+  difficulty?: RecipeSummary["difficulty"] | null;
 };
 
 export function recipeStats(recipe: RecipeTiming) {

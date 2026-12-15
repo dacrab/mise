@@ -159,11 +159,7 @@ function RecipeAuthor({
   return <div className="flex items-center gap-3">{content}</div>;
 }
 
-function MetaStatsBar({
-  recipe,
-}: {
-  recipe: { prepTime?: number | null; cookTime?: number | null; servings?: number | null; difficulty?: string | null };
-}) {
+function MetaStatsBar({ recipe }: { recipe: Parameters<typeof recipeStats>[0] }) {
   const stats = recipeStats(recipe);
 
   if (stats.length === 0) return null;

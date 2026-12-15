@@ -132,7 +132,7 @@ export const deleteAccountData = internalMutation({
 
     const savedBookmarks = await ctx.db
       .query("bookmarks")
-      .withIndex("by_user_recipe", (q) => q.eq("userId", user._id))
+      .withIndex("by_user", (q) => q.eq("userId", user._id))
       .collect();
     for (const bookmark of savedBookmarks) await ctx.db.delete(bookmark._id);
 

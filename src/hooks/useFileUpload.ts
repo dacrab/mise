@@ -3,6 +3,7 @@ import { IMAGE_SIZE_ERROR, MAX_IMAGE_BYTES } from "convex/lib/limits";
 import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { useToast } from "@/components/ui/Toast";
+import { isStorageId } from "@/lib/ids";
 
 const INVALID_TYPE_MESSAGE = "Please select an image file";
 const uploadResponseSchema = z.object({ storageId: z.string().min(1) });
@@ -46,6 +47,7 @@ async function uploadFile(file: File, url: string, controller: AbortController, 
   if (!response.ok) throw new Error(`Upload failed: ${response.status}`);
 
   const { storageId } = uploadResponseSchema.parse(await response.json());
+  if (!isStorageId(storageId)) throw new Error("Upload failed: invalid storage ID");
   return { storageId, previewUrl: URL.createObjectURL(file) };
 }
 
@@ -80,7 +82,7 @@ export function useFileUpload(
       const url = await getUploadUrl();
       const { storageId, previewUrl } = await uploadFile(file, url, controller, setProgress);
       setProgress(100);
-      options.onSuccess(storageId as Id<"_storage">, previewUrl);
+      options.onSuccess(storageId, previewUrl);
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") return;
       setProgress(0);
