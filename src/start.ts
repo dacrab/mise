@@ -10,7 +10,7 @@ export const startInstance = createStart(() => ({
   requestMiddleware: [
     csrfMiddleware,
     clerkMiddleware({
-      publishableKey: requireEnv("VITE_CLERK_PUBLISHABLE_KEY", process.env["VITE_CLERK_PUBLISHABLE_KEY"]),
+      publishableKey: requireEnv("VITE_CLERK_PUBLISHABLE_KEY", import.meta.env["VITE_CLERK_PUBLISHABLE_KEY"]),
       secretKey: requireEnv("CLERK_SECRET_KEY", process.env["CLERK_SECRET_KEY"]),
     }),
   ],
